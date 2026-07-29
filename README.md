@@ -1,6 +1,17 @@
 # edgetx-scripts
 
-EdgeTX/OpenTX telemetry scripts for flight tracking on 128x64 LCD radios.
+EdgeTX/OpenTX telemetry scripts for flight tracking on monochrome LCD radios.
+
+Two variants are provided, identical in logic and differing only in screen layout:
+
+| Folder    | Resolution | Example radios                                     |
+|-----------|------------|----------------------------------------------------|
+| `128x64/` | 128x64 px  | FrSky Taranis Q X7 / X9 Lite, RadioMaster Zorro    |
+| `212x64/` | 212x64 px  | FrSky Taranis X9D / X9D+ / X9D+ SE / X9E           |
+
+The 212x64 variant uses the extra width for a wider altitude graph (128 px of
+samples instead of 92) and a dedicated info panel on the right, so values no
+longer overlap the graph.
 
 ## Scripts
 
@@ -44,6 +55,16 @@ Real-time altitude graph with flight state tracking for DLG sailplanes.
 
 **Optional sensors:** GSpd (ELRS GPS for max speed tracking)
 
+**Display layout (212x64):**
+
+```
+ |                            | Flt  #Flight
+ |                            | Alt  Alt[m]
+ |         graph              | LnA  LaunchAlt[m]
+ |                            | Lap  Lap[s]
+ | Dur:Duration max:Speed     | RxB  RxB[V]
+```
+
 **Log files:** `/LOGS/<ModelName>-LogBook-YYYY-MM-DD.csv`
 
 ---
@@ -81,6 +102,16 @@ With a 3-position switch, the opposite position resets telemetry (flight counter
  Speed[km/h]
  max:Speed       RxB[V]
  ModelName
+```
+
+**Display layout (212x64):**
+
+```
+ |                            | Flt  #Flight
+ |                            | Alt  Alt[m]
+ |         graph              | Dur  Duration[s]
+ |                            | Spd  Speed[km/h]
+ | ModelName B:Bat mx:Speed   | RxB  RxB[V]
 ```
 
 **User-adjustable settings** (edit in script):
@@ -121,22 +152,27 @@ Date,TakeOff,Land,FlightNo,LaunchAltitude,MaxAltitude,MaxSpeed,Duration,Lap,AltG
 | Lap             | Glide time after release (s), 0 for motor models |
 | AltGraph        | Altitude samples separated by `_`                |
 
+The number of `AltGraph` samples equals the graph width: 92 on 128x64, 128 on 212x64.
+
 ---
 
 ### RESULT.LUA — Flight Results
 
-Companion telemetry page that displays lap times of the last 5 recorded flights. Reads data from the `logBook` populated by DLGF3K.
+Companion telemetry page that displays lap times of the recorded flights. Reads data from the `logBook` populated by DLGF3K.
+
+- **128x64:** 5 flights in a single column
+- **212x64:** 10 flights in two numbered columns
 
 ## Installation
 
-1. Copy desired scripts from `128x64/SCRIPTS/TELEMETRY/` to `SCRIPTS/TELEMETRY/` on your radio's SD card.
+1. Copy desired scripts from the folder matching your radio (`128x64/SCRIPTS/TELEMETRY/` or `212x64/SCRIPTS/TELEMETRY/`) to `SCRIPTS/TELEMETRY/` on your radio's SD card.
 2. In EdgeTX, go to **Model Setup → Telemetry → Screens** and add the script as a telemetry screen.
 3. Optionally add `RESULT` as a second telemetry screen (for DLGF3K).
 4. Long-press **[ENT]** on the telemetry screen to configure the switch.
 
 ## Hardware
 
-- Designed for radios with **128x64 pixel LCD** displays (e.g. FrSky Taranis Q X7, RadioMaster Zorro)
+- Designed for monochrome LCD radios: **128x64** (e.g. FrSky Taranis Q X7, RadioMaster Zorro) and **212x64** (e.g. FrSky Taranis X9D+, X9E)
 - Requires a barometric altitude sensor (e.g. FrSky FVAS-02)
 - Optional: ELRS GPS module (e.g. RadioMaster ELRS GPS) for speed tracking in MOTOR script
 
