@@ -307,6 +307,22 @@ local drawStaticElements = function()
 end
 
 --  ================================
+--	  key events
+--  ================================
+-- one rotary detent / key press produces two events that are aliases of each
+-- other (EVT_VIRTUAL_INC is EVT_KEY_FIRST(KEY_PLUS), followed by EVT_PLUS_BREAK),
+-- so matching both would advance the selection twice. Match the portable
+-- EVT_VIRTUAL_* constants only, and fall back to the legacy names just when the
+-- virtual ones are missing (OpenTX before 2.3).
+local EVT_INC		= EVT_VIRTUAL_INC or EVT_PLUS_BREAK
+local EVT_INC_REPT	= EVT_VIRTUAL_INC_REPT or EVT_PLUS_REPT
+local EVT_DEC		= EVT_VIRTUAL_DEC or EVT_MINUS_BREAK
+local EVT_DEC_REPT	= EVT_VIRTUAL_DEC_REPT or EVT_MINUS_REPT
+local EVT_ENT		= EVT_VIRTUAL_ENTER or EVT_ENTER_BREAK
+local EVT_ENT_LONG	= EVT_VIRTUAL_ENTER_LONG or EVT_ENTER_LONG
+local EVT_EXT		= EVT_VIRTUAL_EXIT or EVT_EXIT_BREAK
+
+--  ================================
 --	  switch detection & config
 --  ================================
 local switches = {}
@@ -443,8 +459,7 @@ local function run(event)				-- this function will run until it is stopped
 
 	-- setup mode handling
 	if setupMode then
-		if event == EVT_VIRTUAL_INC or event == EVT_VIRTUAL_INC_REPT
-				or event == EVT_PLUS_BREAK or event == EVT_PLUS_REPT then
+		if event == EVT_INC or event == EVT_INC_REPT then
 			if setupStep == 1 then
 				switchIndex = switchIndex < #switches and switchIndex + 1 or 1
 			elseif setupStep == 2 then
@@ -452,8 +467,7 @@ local function run(event)				-- this function will run until it is stopped
 			else
 				stopModeIndex = stopModeIndex < #stopModes and stopModeIndex + 1 or 1
 			end
-		elseif event == EVT_VIRTUAL_DEC or event == EVT_VIRTUAL_DEC_REPT
-				or event == EVT_MINUS_BREAK or event == EVT_MINUS_REPT then
+		elseif event == EVT_DEC or event == EVT_DEC_REPT then
 			if setupStep == 1 then
 				switchIndex = switchIndex > 1 and switchIndex - 1 or #switches
 			elseif setupStep == 2 then
@@ -461,7 +475,7 @@ local function run(event)				-- this function will run until it is stopped
 			else
 				stopModeIndex = stopModeIndex > 1 and stopModeIndex - 1 or #stopModes
 			end
-		elseif event == EVT_VIRTUAL_ENTER or event == EVT_ENTER_BREAK then
+		elseif event == EVT_ENT then
 			if setupStep < 3 then
 				setupStep = setupStep + 1
 			else
@@ -474,8 +488,8 @@ local function run(event)				-- this function will run until it is stopped
 				setupStep = 1
 				setupMode = false
 			end
-		elseif event == EVT_VIRTUAL_EXIT or event == EVT_EXIT_BREAK then
-			switchIndex = findSwitchIndex(hardware.launchSwitch)
+		elseif event == EVT_EXT then
+			switchIndex = findSwitchIndex(hardware.launchSwitch) or 1
 			positionIndex = findOptionIndex(positions, launchPosition)
 			stopModeIndex = findOptionIndex(stopModes, stopMode)
 			setupStep = 1
@@ -486,9 +500,9 @@ local function run(event)				-- this function will run until it is stopped
 	end
 
 	-- long-press ENTER to open setup (only in idle state)
-	if (event == EVT_VIRTUAL_ENTER_LONG or event == EVT_ENTER_LONG) and value.state == 0 then
+	if event == EVT_ENT_LONG and value.state == 0 then
 		setupMode = true
-		killEvents(EVT_ENTER_BREAK)
+		killEvents(EVT_ENT)
 		drawSetup()
 		return 0
 	end
