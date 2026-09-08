@@ -13,6 +13,10 @@ The 212x64 variant uses the extra width for a wider altitude graph (128 px of
 samples instead of 92) and a dedicated info panel on the right, so values no
 longer overlap the graph.
 
+`DLGF3K`, `MOTOR` and `RESULT` are telemetry screens and belong in
+`SCRIPTS/TELEMETRY/`; `LOGVIEW` is a standalone tool for reviewing the recorded
+logbooks and belongs in `SCRIPTS/TOOLS/`.
+
 ## Scripts
 
 ### DLGF3K.LUA — DLG Flight Telemetry
@@ -163,12 +167,75 @@ Companion telemetry page that displays lap times of the recorded flights. Reads 
 - **128x64:** 5 flights in a single column
 - **212x64:** 10 flights in two numbered columns
 
+---
+
+### LOGVIEW.LUA — LogBook Viewer
+
+Standalone script that browses the CSV logbooks already stored on the SD card, so
+past flights can be reviewed without a computer and without the model being
+connected. It is **not** a telemetry screen — it lives in `SCRIPTS/TOOLS/` and is
+started from the radio menu.
+
+**Features:**
+- Lists the `-LogBook-` files in `/LOGS`, newest first, across all models
+- Lists the flights of the selected file with take-off time, max altitude, launch altitude, lap and duration
+- Redraws the stored altitude graph of any flight, with auto-scaled Y-axis
+- Steps through flights directly from the graph page with **[+/-]**
+- Reads the card in small chunks, so large logbooks open without running out of memory
+- Rejects files that are not logbooks (an EdgeTX telemetry log also starts with `Date,`)
+
+**Pages and keys:**
+
+| Page     | Keys                                                       |
+|----------|------------------------------------------------------------|
+| Files    | **[+/-]** select file, **[ENT]** open, **[EXIT]** quit     |
+| Flights  | **[+/-]** select flight, **[ENT]** graph, **[EXIT]** back  |
+| Detail   | **[+/-]** previous / next flight, **[EXIT]** back          |
+
+**Display layout (212x64):**
+
+```
+ |                            | Flt  #Flight
+ |                            | Alt  MaxAlt[m]
+ |    altitude graph          | LnA  LaunchAlt[m]
+ |                            | Lap  Lap[s]
+ | 3/12  TakeOff  Dur:Duration| Spd  MaxSpeed
+```
+
+**Display layout (128x64):**
+
+```
+ |                  | F#Flight
+ |                  | Mx MaxAlt
+ |  altitude graph  | Ln LaunchAlt
+ |                  | Lp Lap
+ | TakeOff          | D  Duration / S MaxSpeed / 3/12
+```
+
+**User-adjustable settings** (edit in script):
+
+| Variable      | Default   | Description                                      |
+|---------------|-----------|--------------------------------------------------|
+| `logDir`      | `/LOGS`   | Directory scanned for logbook files              |
+| `maxFlights`  | 200       | Newest flights kept in memory per file           |
+| `chunkSize`   | 480       | Bytes read from the card per read call           |
+| `chunkPerRun` | 16        | Read calls per screen refresh                    |
+| `probeDays`   | 60        | Days searched back if `dir()` is unavailable     |
+
+If a file holds more flights than `maxFlights`, the oldest ones are dropped and the
+title shows e.g. `200 of 250`.
+
+On firmware without the `dir()` function the folder cannot be listed, so the viewer
+falls back to probing logbook file names of the **current model** for the last
+`probeDays` days.
+
 ## Installation
 
 1. Copy desired scripts from the folder matching your radio (`128x64/SCRIPTS/TELEMETRY/` or `212x64/SCRIPTS/TELEMETRY/`) to `SCRIPTS/TELEMETRY/` on your radio's SD card.
 2. In EdgeTX, go to **Model Setup → Telemetry → Screens** and add the script as a telemetry screen.
 3. Optionally add `RESULT` as a second telemetry screen (for DLGF3K).
 4. Long-press **[ENT]** on the telemetry screen to configure the switch.
+5. For the logbook viewer, copy `LOGVIEW.LUA` from `SCRIPTS/TOOLS/` of the matching folder to `SCRIPTS/TOOLS/` on the SD card. It then appears in **Radio settings → Tools** as *LogBook Viewer*; it can also be run straight from the SD browser (**Radio settings → SD card**, long press the file → **Execute**).
 
 ## Hardware
 
