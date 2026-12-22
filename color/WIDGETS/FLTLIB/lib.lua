@@ -21,6 +21,23 @@ lib.EMPTY = -10					-- value of an unused sample
 local floor = math.floor
 
 local LAUNCH_COLOR = lcd.RGB(255, 140, 0)
+local ACTIVE_COLOR = lcd.RGB(255, 170, 0)		-- title bar while a flight is running
+
+--	Graph colors by vertical speed: red (sink) - pale yellow (level) - green (climb)
+local VARIO_MAX = 3								-- climb / sink with the full color (m/s)
+local VARIO_STEPS = 10							-- shades in each direction
+local SINK, LEVEL, CLIMB = { 255, 125, 115 }, { 255, 240, 165 }, { 110, 215, 120 }
+
+local varioColors = {}							-- [-VARIO_STEPS .. VARIO_STEPS]
+for i = -VARIO_STEPS, VARIO_STEPS do
+	local target = i < 0 and SINK or CLIMB
+	local part = math.abs(i) / VARIO_STEPS
+	local c = {}
+	for j = 1, 3 do
+		c[j] = floor(LEVEL[j] + (target[j] - LEVEL[j]) * part + 0.5)
+	end
+	varioColors[i] = lcd.RGB(c[1], c[2], c[3])
+end
 
 --  ================================
 --	  helpers
@@ -70,6 +87,40 @@ lib.addResult = function(seconds)				-- share flight results with the RESULT wid
 	logBook = logBook or {}
 	logBook[#logBook+1] = seconds
 	table.sort(logBook, function(a, b) return a > b end)
+end
+
+--  ================================
+--	  demo mode
+--  ================================
+--	The demo switch replaces the sensors by a simulated flight. It starts only
+--	when the switch is flipped, not when it is already on after power up.
+local demoSource, demoWasOn
+
+lib.demoSwitch = function(source)				-- returns: switch is on, switch has just been turned on
+	source = source or 0
+	local on = lib.number(source) > 0
+	local started = on and source == demoSource and not demoWasOn
+	demoSource, demoWasOn = source, on
+	return on, started
+end
+
+lib.demoGlider = function(t, number)			-- altitude (m) t seconds after the launch, 3 s climb and 45 s glide
+	if t <= 0 then return 0 end
+	local top = 45 + number * 7 % 16			-- every launch is a bit different
+	if t < 3 then
+		return top * (1 - (1 - t/3)^2)
+	end
+	local u = (t - 3) / 45
+	if u >= 1 then return 0 end
+	return (1 - u) * (top - 15 * math.sin(3 * math.pi * u))	-- sinks, a weak thermal in the middle
+end
+
+lib.demoMotor = function(t)						-- altitude (m) t seconds after take-off, climb and cruise
+	if t <= 0 then return 0 end
+	if t < 15 then
+		return 60 * (1 - (1 - t/15)^2)
+	end
+	return 60 + 12 * math.sin((t - 15) / 8)
 end
 
 --  ================================
@@ -134,11 +185,11 @@ end
 --	  CSV logbook
 --  ================================
 --	flight: takeOff, landing (getDateTime tables), number, launchAlt, maxAlt,
---	maxSpeed, duration, lap, graph. Returns true when the line was written.
+--	maxSpeed, duration, lap, graph, demo (own file). Returns true when the line was written.
 lib.writeLog = function(flight)
 	local dec = lib.decimalZero
 	local t, l = flight.takeOff, flight.landing
-	local fileName = "/LOGS/"..model.getInfo().name.."-LogBook-"..t.year.."-"..t.mon.."-"..t.day..".csv"
+	local fileName = "/LOGS/"..model.getInfo().name..(flight.demo and "-DEMO" or "").."-LogBook-"..t.year.."-"..t.mon.."-"..t.day..".csv"
 	local newFile = true
 
 	local file = io.open(fileName, "r")
@@ -184,18 +235,31 @@ lib.drawGraph = function(g, x, y, w, h, launchAlt)
 	local bottom = gy + gh
 	local yRatio = gh / g.yMax
 
-	-- filled altitude trace with a dark top edge
+	-- altitude trace filled by vertical speed, with a dark top edge
 	local xRatio = gw / g.size
 	local alts = g.alts
-	local fill, edge = COLOR_THEME_FOCUS, COLOR_THEME_SECONDARY1
+	local edge = COLOR_THEME_SECONDARY1
+	local count = g.count
+	local step = g.xMax / g.size				-- seconds per sample
+	local span = math.max(1, floor(0.75/step + 0.5))	-- speed is averaged over about 1.5 s
+	local shades = VARIO_STEPS / (VARIO_MAX * step)
 	local rect = lcd.drawFilledRectangle
 	local left = gx
-	for i = 1, g.count do
+	for i = 1, count do
 		local right = gx + floor(i * xRatio)
 		local height = floor(alts[i] * yRatio)
 		if height > gh then height = gh end
 		if height > 0 and right > left then
-			rect(left, bottom - height, right - left, height, fill)
+			local from, to = i - span, i + span
+			if from < 1 then from = 1 end
+			if to > count then to = count end
+			local shade = 0
+			if to > from then
+				shade = floor((alts[to] - alts[from]) / (to - from) * shades + 0.5)
+				if shade > VARIO_STEPS then shade = VARIO_STEPS end
+				if shade < -VARIO_STEPS then shade = -VARIO_STEPS end
+			end
+			rect(left, bottom - height, right - left, height, varioColors[shade])
 			rect(left, bottom - height, right - left, 2, edge)
 		end
 		left = right
@@ -229,24 +293,34 @@ lib.drawGraph = function(g, x, y, w, h, launchAlt)
 	lcd.drawLine(gx, bottom, gx + gw, bottom, SOLID, COLOR_THEME_SECONDARY1)
 end
 
+lib.panelWidth = function(w)					-- info panel next to a graph
+	return math.max(108, floor(w * 0.27))
+end
+
 --	rows: { { label, value, warning }, ... }
+--	label in the top left corner of the row, value below it; one line in low rows
 lib.drawPanel = function(rows, x, y, w, h)
 	local rowH = floor(h / #rows)
-	local font, fontH = 0, 16
-	if rowH >= 42 then
-		font, fontH = DBLSIZE, 32
-	elseif rowH >= 27 then
-		font, fontH = MIDSIZE, 24
-	end
+	local stacked = rowH >= 36
 
 	for i, row in ipairs(rows) do
 		local ry = y + (i-1) * rowH
-		local middle = ry + floor(rowH/2)
+		local labelY = ry + floor(rowH/2) - 7
+		local valueY, font = labelY - 1, 0
+		if stacked then
+			local pad, digitH = 7, 16				-- blank space above the digits, their height
+			font = MIDSIZE
+			if rowH >= 44 and #row[2] <= 6 then
+				font, pad, digitH = DBLSIZE, 10, 21
+			end
+			labelY = ry + 1
+			valueY = ry + 16 - pad + floor((rowH - 15 - digitH)/2)
+		end
 		if i > 1 then
 			lcd.drawLine(x, ry, x + w - 1, ry, SOLID, COLOR_THEME_SECONDARY2)
 		end
-		lcd.drawText(x + 4, middle - 7, row[1], SMLSIZE + COLOR_THEME_SECONDARY1)
-		lcd.drawText(x + w - 5, middle - floor(fontH/2), row[2],
+		lcd.drawText(x + 4, labelY, row[1], SMLSIZE + COLOR_THEME_SECONDARY1)
+		lcd.drawText(x + w - 5, valueY, row[2],
 			font + RIGHT + (row[3] and COLOR_THEME_WARNING + BLINK or COLOR_THEME_PRIMARY1))
 	end
 end
@@ -270,12 +344,12 @@ lib.drawFlight = function(zone, view)
 
 	-- title bar, highlighted while a flight is running
 	local barH = 24
-	lcd.drawFilledRectangle(0, 0, w, barH, view.active and COLOR_THEME_ACTIVE or COLOR_THEME_SECONDARY1)
+	lcd.drawFilledRectangle(0, 0, w, barH, view.active and ACTIVE_COLOR or COLOR_THEME_SECONDARY1)
 	local barText = view.active and COLOR_THEME_PRIMARY1 or COLOR_THEME_PRIMARY2
 	lcd.drawText(w - 6, 3, "#"..view.number, BOLD + RIGHT + barText)
 
 	if w >= 300 and h >= 150 then				-- full: graph and info panel
-		local panelW = floor(w * 0.36)
+		local panelW = lib.panelWidth(w)
 		lcd.drawText(6, 3, view.title, barText)
 		lcd.drawText(w - panelW - 6, 3, view.state, BOLD + RIGHT + barText)
 		lib.drawGraph(view.graph, 0, barH, w - panelW, h - barH, view.launchAlt)

@@ -488,7 +488,7 @@ end
 
 local drawDetail = function()
 	local f = detail.fields
-	local panelW = math.floor(LCD_W * 0.36)
+	local panelW = lib.panelWidth(LCD_W)
 	local graphH = LCD_H - BAR_H - FOOT_H
 
 	drawTitle((f[1] or "").."  "..(f[2] or ""), flightIndex.."/"..#flights)

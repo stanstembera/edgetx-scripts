@@ -34,14 +34,16 @@ local options = {
 	{ "Switch",		SOURCE, switchInfo and switchInfo.id or 0 },
 	{ "Position",	CHOICE, UP, { "UP", "DOWN" } },
 	{ "SaveLog",	BOOL, 1 },
-	{ "Sound",		BOOL, 1 }
+	{ "Sound",		BOOL, 1 },
+	{ "Demo",		SOURCE, 0 }			-- keep last, the radio stores options by position
 }
 
 local labels = {
 	Switch		= "Motor switch",
 	Position	= "Motor on position",
 	SaveLog		= "Save CSV log",
-	Sound		= "Sounds"
+	Sound		= "Sounds",
+	Demo		= "Demo switch"
 }
 
 --	One flight state for the whole radio: every instance of the widget shows the
@@ -53,7 +55,7 @@ local function resetFlight()
 	flight.maxAlt = 0
 	flight.duration = 0
 	flight.maxSpeed = 0
-	lib.resetBaro()
+	if not flight.demo then lib.resetBaro() end
 end
 
 local function findSensors()
@@ -66,9 +68,10 @@ local function findSensors()
 	flight.searched = getTime()
 end
 
-local function newSession(key)
+local function newSession(key, demo)
 	flight = {
 		model = key,
+		demo = demo,			-- simulated flight
 		flying = false,
 		number = 0,				-- flight counter
 		start = 0,				-- time at start of flight (s)
@@ -79,6 +82,20 @@ local function newSession(key)
 	logBook = {}				-- shared with the RESULT widget
 	findSensors()
 	resetFlight()
+end
+
+local function startDemo()						-- real flights are put aside and come back unchanged
+	local real, results = flight, logBook
+	newSession(real.model, true)
+	flight.options = real.options
+	flight.real, flight.realResults = real, results
+end
+
+local function stopDemo()
+	local options = flight.options
+	logBook = flight.realResults
+	flight = flight.real
+	flight.options = options
 end
 
 local function beep(length)
@@ -96,7 +113,24 @@ local function readCels(id)						-- pack voltage: sum of the cells
 	return type(cels) == "number" and cels or 0
 end
 
+local function readDemo(f, now)					-- the model climbs as soon as the motor is switched on
+	local t = f.flying and now - f.start or 0
+	f.alt = lib.demoMotor(t)
+	f.vSpd = t > 0 and (f.alt - lib.demoMotor(t - 0.5)) * 2 or 0
+	f.rxBt = 5.1
+	f.cels = 12.4 - math.min(t * 0.005, 2)
+	f.speed = t > 0 and 45 + 15*math.sin(t/5) or 0
+	f.sats = 10
+end
+
 local function tick()
+	local demoOn, demoStarted = lib.demoSwitch(flight.options.Demo)
+	if flight.demo and not demoOn then
+		stopDemo()
+	elseif demoStarted and not flight.demo and not flight.flying then	-- never interrupts a real flight
+		startDemo()
+	end
+
 	local f = flight
 	local opt = f.options
 	local now = getTime()/100
@@ -106,12 +140,16 @@ local function tick()
 	end
 
 	local switch = lib.number(opt.Switch)
-	f.alt = lib.number(f.altId)
-	f.vSpd = lib.number(f.vspdId)
-	f.rxBt = lib.number(f.rxBtId)
-	f.cels = readCels(f.celsId)
-	f.speed = lib.number(f.gspdId)
-	f.sats = lib.number(f.satsId)
+	if f.demo then
+		readDemo(f, now)
+	else
+		f.alt = lib.number(f.altId)
+		f.vSpd = lib.number(f.vspdId)
+		f.rxBt = lib.number(f.rxBtId)
+		f.cels = readCels(f.celsId)
+		f.speed = lib.number(f.gspdId)
+		f.sats = lib.number(f.satsId)
+	end
 
 	if opt.Position == UP then switch = -switch end		-- EdgeTX: switch up is negative
 	local motorOn = switch > 0
@@ -179,7 +217,7 @@ local function draw(widget)
 
 	lib.drawFlight(widget.zone, {
 		title = model.getInfo().name,
-		state = f.flying and "FLIGHT" or "STOP",
+		state = (f.demo and "DEMO " or "")..(f.flying and "FLIGHT" or "STOP"),
 		active = f.flying,
 		number = f.number,
 		rows = rows,

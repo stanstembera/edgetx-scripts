@@ -36,7 +36,8 @@ local options = {
 	{ "Position",	CHOICE, DOWN, { "UP", "DOWN" } },
 	{ "Stop",		CHOICE, STOP_ALT, { "Altimeter", "Switch" } },
 	{ "SaveLog",	BOOL, 1 },
-	{ "Sound",		BOOL, 1 }
+	{ "Sound",		BOOL, 1 },
+	{ "Demo",		SOURCE, 0 }			-- keep last, the radio stores options by position
 }
 
 local labels = {
@@ -44,7 +45,8 @@ local labels = {
 	Position	= "Launch position",
 	Stop		= "Flight ends by",
 	SaveLog		= "Save CSV log",
-	Sound		= "Sounds"
+	Sound		= "Sounds",
+	Demo		= "Demo switch"
 }
 
 local STATE_STOP, STATE_READY, STATE_CLIMB, STATE_GLIDE = 0, 1, 2, 3
@@ -61,7 +63,7 @@ local function resetFlight()
 	flight.duration = 0
 	flight.lap = 0
 	flight.maxSpeed = 0
-	lib.resetBaro()
+	if not flight.demo then lib.resetBaro() end
 end
 
 local function findSensors()
@@ -71,9 +73,10 @@ local function findSensors()
 	flight.searched = getTime()
 end
 
-local function newSession(key)
+local function newSession(key, demo)
 	flight = {
 		model = key,
+		demo = demo,			-- simulated flight
 		state = STATE_STOP,
 		number = 0,				-- launch counter
 		start = 0,				-- time at start of flight (s)
@@ -85,11 +88,45 @@ local function newSession(key)
 	resetFlight()
 end
 
+local function startDemo()						-- real flights are put aside and come back unchanged
+	local real, results = flight, logBook
+	newSession(real.model, true)
+	flight.options = real.options
+	flight.real, flight.realResults = real, results
+end
+
+local function stopDemo()
+	local options = flight.options
+	logBook = flight.realResults
+	flight = flight.real
+	flight.options = options
+end
+
 local function beep(length)
 	lib.beep(flight.options.Sound == 1, length)
 end
 
+local function readDemo(f, now)					-- the glider starts 2 s after launch mode is armed
+	if f.state == STATE_STOP then
+		f.demoLaunch = nil
+	elseif f.demoLaunch == nil then
+		f.demoLaunch = now + 2
+		f.demoNumber = f.number + 1
+	end
+	local t = f.demoLaunch and now - f.demoLaunch or 0
+	f.alt = lib.demoGlider(t, f.demoNumber or 1)
+	f.rxBt = 5.1
+	f.speed = f.alt > 0 and (t < 3 and 90 - 20*t or 28 + 5*math.sin(t/3)) or 0
+end
+
 local function tick()
+	local demoOn, demoStarted = lib.demoSwitch(flight.options.Demo)
+	if flight.demo and not demoOn then
+		stopDemo()
+	elseif demoStarted and not flight.demo and flight.state <= STATE_READY then	-- never interrupts a real flight
+		startDemo()
+	end
+
 	local f = flight
 	local opt = f.options
 	local now = getTime()/100
@@ -99,9 +136,13 @@ local function tick()
 	end
 
 	local switch = lib.number(opt.Switch)
-	f.alt = lib.number(f.altId)
-	f.rxBt = lib.number(f.rxBtId)
-	f.speed = lib.number(f.gspdId)
+	if f.demo then
+		readDemo(f, now)
+	else
+		f.alt = lib.number(f.altId)
+		f.rxBt = lib.number(f.rxBtId)
+		f.speed = lib.number(f.gspdId)
+	end
 
 	if opt.Position == UP then switch = -switch end		-- EdgeTX: switch up is negative
 	local launchOn = switch > 0
@@ -123,7 +164,9 @@ local function tick()
 			f.takeOff = getDateTime()
 			f.number = f.number + 1
 			f.state = STATE_CLIMB
-			model.setTimer(0, { mode = 1 })		-- unlock lap timer
+			if not f.demo then
+				model.setTimer(0, { mode = 1 })	-- unlock lap timer
+			end
 		end
 
 	elseif f.state == STATE_CLIMB and f.alt < f.maxAlt and f.alt > 2*settings.tresholdAlt then
@@ -174,7 +217,7 @@ local function draw(widget)
 
 	lib.drawFlight(widget.zone, {
 		title = model.getInfo().name,
-		state = stateNames[f.state],
+		state = (f.demo and "DEMO " or "")..stateNames[f.state],
 		active = f.state ~= STATE_STOP,
 		number = f.number,
 		rows = rows,

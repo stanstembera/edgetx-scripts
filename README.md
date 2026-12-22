@@ -252,6 +252,8 @@ scripts, `AltGraph` has 160 samples. Differences:
 - Settings are in the widget settings, stored separately for each model. There is no `.cfg` file.
 - Flights are tracked and logged even when another screen is displayed.
 - The layout adapts to the widget size, from full screen down to a small zone.
+- The graph is colored by vertical speed: green climbing, pale yellow level, red sinking.
+  The full color is reached at 3 m/s (`VARIO_MAX` in `lib.lua`).
 - The orange line in the graph marks the launch altitude.
 
 **Widget settings:**
@@ -264,6 +266,7 @@ scripts, `AltGraph` has 160 samples. Differences:
 | Flight ends by               | DLGF3K        | Altimeter | Altimeter landing detection or Switch |
 | Save CSV log                 | DLGF3K, MOTOR | on        | Write flights to `/LOGS`              |
 | Sounds                       | DLGF3K, MOTOR | on        | Beep on state changes                 |
+| Demo switch                  | DLGF3K, MOTOR | none      | Switch simulating a flight, see below |
 
 UP and DOWN are the physical positions of the switch. The monochrome setup menu
 names them the other way round (its UP is EdgeTX value +100 %, switch down), the
@@ -271,6 +274,22 @@ defaults of both variants are the same physical position.
 
 MOTOR needs a 3-position switch: the middle position ends the flight, the
 opposite one also resets the displayed values and the flight counter.
+
+**Demo mode** lets you try the widgets on the radio without a model. Choose a free
+switch as *Demo switch* and flip it down; the title bar
+shows `DEMO` and simulated values replace the sensors.
+
+- **DLGF3K:** set the launch switch to the launch position. The glider starts 2 s
+  later, climbs for 3 s to 45-60 m, releases from the hook (long beep) and glides for
+  about 45 s. Return the launch switch after the release, the flight ends on landing.
+  Repeat with the launch switch for another flight.
+- **MOTOR:** the motor switch starts the climb and ends the flight as usual.
+  **The motor switch still works, so keep the model unpowered or the propeller off.**
+- Demo flights are logged to a separate `<ModelName>-DEMO-LogBook-...csv`, which the
+  viewer lists too. Flipping the switch back ends the demo at once and restores the
+  real flight number and results.
+- Demo starts only when the switch is flipped, not when it is already down at power
+  up, and it never interrupts a real flight in progress.
 
 **Installation:**
 
