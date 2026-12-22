@@ -1,13 +1,17 @@
 # edgetx-scripts
 
-EdgeTX/OpenTX telemetry scripts for flight tracking on monochrome LCD radios.
+EdgeTX/OpenTX telemetry scripts for flight tracking on monochrome and color LCD radios.
 
-Two variants are provided, identical in logic and differing only in screen layout:
+Three variants are provided:
 
 | Folder    | Resolution | Example radios                                     |
 |-----------|------------|----------------------------------------------------|
 | `128x64/` | 128x64 px  | FrSky Taranis Q X7 / X9 Lite, RadioMaster Zorro    |
 | `212x64/` | 212x64 px  | FrSky Taranis X9D / X9D+ / X9D+ SE / X9E           |
+| `color/`  | color      | RadioMaster GX15 (480x320), EdgeTX 2.12 or newer   |
+
+The two monochrome variants are identical in logic and differ only in screen
+layout. The color variant is described in [Color radios](#color-radios).
 
 The 212x64 variant uses the extra width for a wider altitude graph (128 px of
 samples instead of 92) and a dedicated info panel on the right, so values no
@@ -229,7 +233,58 @@ On firmware without the `dir()` function the folder cannot be listed, so the vie
 falls back to probing logbook file names of the **current model** for the last
 `probeDays` days.
 
-## Installation
+## Color radios
+
+EdgeTX radios with a color display do not run scripts from `SCRIPTS/TELEMETRY/`,
+so in `color/` the telemetry pages are **widgets**:
+
+| File                         | Purpose                                             |
+|------------------------------|-----------------------------------------------------|
+| `WIDGETS/DLGF3K/main.lua`    | DLG flight telemetry                                |
+| `WIDGETS/MOTOR/main.lua`     | Motor model telemetry                               |
+| `WIDGETS/RESULT/main.lua`    | Flight times, longest first                         |
+| `WIDGETS/FLTLIB/lib.lua`     | Shared code, **required by all but RESULT**         |
+| `SCRIPTS/TOOLS/LOGVIEW.lua`  | Logbook viewer with touch control                   |
+
+Flight detection, sensors and the CSV format are the same as in the monochrome
+scripts, `AltGraph` has 160 samples. Differences:
+
+- Settings are in the widget settings, stored separately for each model. There is no `.cfg` file.
+- Flights are tracked and logged even when another screen is displayed.
+- The layout adapts to the widget size, from full screen down to a small zone.
+- The orange line in the graph marks the launch altitude.
+
+**Widget settings:**
+
+| Setting                      | Widget        | Default   | Description                           |
+|------------------------------|---------------|-----------|---------------------------------------|
+| Launch switch / Motor switch | DLGF3K, MOTOR | SC        | Switch starting the flight            |
+| Launch position              | DLGF3K        | DOWN      | Position that activates launch mode   |
+| Motor on position            | MOTOR         | UP        | Position that starts the flight       |
+| Flight ends by               | DLGF3K        | Altimeter | Altimeter landing detection or Switch |
+| Save CSV log                 | DLGF3K, MOTOR | on        | Write flights to `/LOGS`              |
+| Sounds                       | DLGF3K, MOTOR | on        | Beep on state changes                 |
+
+UP and DOWN are the physical positions of the switch. The monochrome setup menu
+names them the other way round (its UP is EdgeTX value +100 %, switch down), the
+defaults of both variants are the same physical position.
+
+MOTOR needs a 3-position switch: the middle position ends the flight, the
+opposite one also resets the displayed values and the flight counter.
+
+**Installation:**
+
+1. Copy the `WIDGETS` and `SCRIPTS` folders from `color/` to the root of the SD card and restart the radio.
+2. Select the model and discover its telemetry sensors (Alt, RxBt, ...).
+3. Add a main view screen, preferably with a single full-size zone, and choose the `DLGF3K` or `MOTOR` widget. Use only one of the two per model, both write to the same log.
+4. Long-press the widget and open its settings to choose the switch.
+5. Optionally place `RESULT` in another zone or screen of the same model.
+6. The logbook viewer is in the radio's **Tools** menu.
+
+**Viewer control:** wheel or tap selects, **[ENT]** or tap opens, swipe scrolls a
+page or steps through flights, **[RTN]** or a tap on the title bar goes back.
+
+## Installation (monochrome radios)
 
 1. Copy desired scripts from the folder matching your radio (`128x64/SCRIPTS/TELEMETRY/` or `212x64/SCRIPTS/TELEMETRY/`) to `SCRIPTS/TELEMETRY/` on your radio's SD card.
 2. In EdgeTX, go to **Model Setup → Telemetry → Screens** and add the script as a telemetry screen.
@@ -239,7 +294,8 @@ falls back to probing logbook file names of the **current model** for the last
 
 ## Hardware
 
-- Designed for monochrome LCD radios: **128x64** (e.g. FrSky Taranis Q X7, RadioMaster Zorro) and **212x64** (e.g. FrSky Taranis X9D+, X9E)
+- Monochrome LCD radios: **128x64** (e.g. FrSky Taranis Q X7, RadioMaster Zorro) and **212x64** (e.g. FrSky Taranis X9D+, X9E)
+- Color LCD radios with EdgeTX 2.12 or newer, designed for the RadioMaster GX15 (480x320)
 - Requires a barometric altitude sensor (e.g. FrSky FVAS-02)
 - Optional: ELRS GPS module (e.g. RadioMaster ELRS GPS) for speed tracking in MOTOR script
 
