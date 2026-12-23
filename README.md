@@ -8,7 +8,7 @@ Three variants are provided:
 |-----------|------------|----------------------------------------------------|
 | `128x64/` | 128x64 px  | FrSky Taranis Q X7 / X9 Lite, RadioMaster Zorro    |
 | `212x64/` | 212x64 px  | FrSky Taranis X9D / X9D+ / X9D+ SE / X9E           |
-| `color/`  | color      | RadioMaster GX15 (480x320), EdgeTX 2.12 or newer   |
+| `color/`  | color      | RadioMaster GX15 (480x320), EdgeTX 2.12.3 or newer |
 
 The two monochrome variants are identical in logic and differ only in screen
 layout. The color variant is described in [Color radios](#color-radios).
@@ -16,6 +16,11 @@ layout. The color variant is described in [Color radios](#color-radios).
 The 212x64 variant uses the extra width for a wider altitude graph (128 px of
 samples instead of 92) and a dedicated info panel on the right, so values no
 longer overlap the graph.
+
+The scripts are available in two languages:
+
+- **English:** the folders above
+- **Czech:** the same folders in [`cz/`](cz/), see [Czech version](#czech-version--česká-verze)
 
 `DLGF3K`, `MOTOR` and `RESULT` are telemetry screens and belong in
 `SCRIPTS/TELEMETRY/`; `LOGVIEW` is a standalone tool for reviewing the recorded
@@ -306,15 +311,30 @@ page or steps through flights, **[RTN]** or a tap on the title bar goes back.
 ## Installation (monochrome radios)
 
 1. Copy desired scripts from the folder matching your radio (`128x64/SCRIPTS/TELEMETRY/` or `212x64/SCRIPTS/TELEMETRY/`) to `SCRIPTS/TELEMETRY/` on your radio's SD card.
-2. In EdgeTX, go to **Model Setup → Telemetry → Screens** and add the script as a telemetry screen.
+2. In EdgeTX, open the model settings, go to the **DISPLAY** page, set a screen to type **Script** and select the script.
 3. Optionally add `RESULT` as a second telemetry screen (for DLGF3K).
 4. Long-press **[ENT]** on the telemetry screen to configure the switch.
-5. For the logbook viewer, copy `LOGVIEW.LUA` from `SCRIPTS/TOOLS/` of the matching folder to `SCRIPTS/TOOLS/` on the SD card. It then appears in **Radio settings → Tools** as *LogBook Viewer*; it can also be run straight from the SD browser (**Radio settings → SD card**, long press the file → **Execute**).
+5. For the logbook viewer, copy `LOGVIEW.LUA` from `SCRIPTS/TOOLS/` of the matching folder to `SCRIPTS/TOOLS/` on the SD card. It then appears in **Radio settings → Tools** as *LOGVIEW*; it can also be run straight from the SD browser (**Radio settings → SD card**, long press the file → **Execute**).
+
+## Czech version / Česká verze
+
+The `cz/` folder holds the same scripts with Czech texts: `cz/128x64/`, `cz/212x64/`
+and `cz/color/`. Install them as described above, just copy from `cz/`. File names,
+stored settings and the CSV format are identical, so either language can overwrite
+the other on the SD card. Use only one of them at a time.
+
+- Monochrome radios show the texts without diacritics, their fonts do not contain them.
+- The Czech monochrome setup names the physical switch position: NAHORU is lever up,
+  DOLU lever down. The English one names them the other way round.
+- When changing the code, edit both language versions.
+
+**Česky:** zkopíruj složky z `cz/128x64`, `cz/212x64` nebo `cz/color` (podle displeje)
+do kořene SD karty. Přepnutí z anglické verze nastavení ani uložené lety nesmaže.
 
 ## Hardware
 
 - Monochrome LCD radios: **128x64** (e.g. FrSky Taranis Q X7, RadioMaster Zorro) and **212x64** (e.g. FrSky Taranis X9D+, X9E)
-- Color LCD radios with EdgeTX 2.12 or newer, designed for the RadioMaster GX15 (480x320)
+- Color LCD radios with EdgeTX 2.12 or newer, designed for the RadioMaster GX15 (480x320, supported since EdgeTX 2.12.3)
 - Requires a barometric altitude sensor (e.g. FrSky FVAS-02)
 - Optional: ELRS GPS module (e.g. RadioMaster ELRS GPS) for speed tracking in MOTOR script
 
