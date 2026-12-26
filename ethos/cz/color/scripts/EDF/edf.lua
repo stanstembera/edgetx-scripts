@@ -61,6 +61,7 @@ local czech = {
 	["LOG NOT SAVED"] = "Let neuložen",
 	["mAh SENSOR LOST"] = "Výpadek senzoru mAh",
 	["RESERVE - LAND"] = "Rezerva - přistaň",
+	["Reserve used"] = "Z rezervy už",
 	["Left"] = "Zbývá",
 	["Time to reserve about"] = "Do rezervy zbývá asi"
 }
@@ -414,7 +415,6 @@ local GRID_COLOR = lcd.RGB(130, 130, 130)
 local OK_COLOR = lcd.RGB(85, 200, 100)
 local WARN_COLOR = lcd.RGB(255, 235, 60)
 local ALARM_COLOR = lcd.RGB(255, 110, 100)
-local REST_COLOR = lcd.RGB(200, 0, 0)			-- battery bar below the reserve
 local EMPTY_COLOR = lcd.RGB(235, 235, 235)
 
 local big = system.getVersion().lcdWidth >= 640	-- 800x480 displays need larger fonts
@@ -607,14 +607,14 @@ local function paint(widget)
 
 	local limit = reserveAt(options)
 	local capacity = capacityOf(options)
-	local left = math.max(capacity - p.used, 0)
-	local percent = floor(left * 100 / capacity + 0.5)
+	local left = math.max(limit - p.used, 0)	-- to the reserve, not to an empty battery
+	local percent = floor(left * 100 / limit + 0.5)
 	local used = p.hasData and tostring(floor(p.used + 0.5)) or "---"
 	local alarm = p.hasData and p.used >= limit
 	local smallH = fontHeight(SMALL)
 
 	local text = lcd.themeColor(THEME_DEFAULT_COLOR)
-	if alarm or (p.hasData and percent <= 2*options.reserve) then
+	if alarm or (p.hasData and p.used >= capacity * (100 - 2*options.reserve) / 100) then
 		lcd.color(alarm and ALARM_COLOR or WARN_COLOR)
 		lcd.drawFilledRectangle(0, 0, w, h)
 		text = BLACK_COLOR
@@ -660,6 +660,7 @@ local function paint(widget)
 	local room = h - barH - labelH - 8
 	local bh = math.max(10, floor(room * 0.13))
 	local restText = tr("Left").." "..percent.." %   "..floor(left + 0.5).." mAh"
+	if alarm then restText = tr("Reserve used").." "..floor(p.used - limit + 0.5).." mAh" end
 	local restH = room >= 5*smallH and fitFont(restText, mainW - 20, floor(room * 0.2), LINE_FONTS) or 0
 	local timeH = room >= 8*smallH and smallH + 2 or 0
 	local mainH = room - bh - restH - timeH - 8
@@ -679,19 +680,17 @@ local function paint(widget)
 	drawDigits(used, 10, y + 2, mainW - 20, mainH - 8)
 	y = y + mainH
 
-	-- battery bar: green rest, a mark at the reserve
+	-- battery bar: it is empty at the reserve
 	local bw = mainW - 20
 	lcd.color(BLACK_COLOR)
 	lcd.drawFilledRectangle(10, y, bw, bh)
 	lcd.color(EMPTY_COLOR)
 	lcd.drawFilledRectangle(12, y + 2, bw - 4, bh - 4)
-	local fill = p.hasData and floor((bw - 4) * left / capacity) or 0
+	local fill = p.hasData and floor((bw - 4) * left / limit) or 0
 	if fill > 0 then
-		lcd.color(alarm and REST_COLOR or OK_COLOR)
+		lcd.color(OK_COLOR)
 		lcd.drawFilledRectangle(12, y + 2, fill, bh - 4)
 	end
-	lcd.color(BLACK_COLOR)
-	lcd.drawFilledRectangle(12 + floor((bw - 4) * options.reserve / 100), y, 2, bh)
 	y = y + bh + 4
 
 	if not p.hasData then return end

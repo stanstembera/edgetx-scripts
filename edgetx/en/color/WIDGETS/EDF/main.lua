@@ -63,7 +63,6 @@ local labels = {
 local OK_COLOR = lcd.RGB(120, 215, 130)
 local WARN_COLOR = lcd.RGB(255, 180, 40)
 local ALARM_COLOR = lcd.RGB(255, 110, 100)
-local REST_COLOR = lcd.RGB(200, 0, 0)			-- battery bar below the reserve
 
 local floor = math.floor
 
@@ -368,15 +367,15 @@ local function draw(w, h)
 	local dec = lib.decimalZero
 	local limit = reserveAt(opt)
 	local full = capacity()
-	local left = math.max(full - p.used, 0)
-	local percent = floor(left * 100 / full + 0.5)
+	local left = math.max(limit - p.used, 0)	-- to the reserve, not to an empty battery
+	local percent = floor(left * 100 / limit + 0.5)
 	local used = p.hasData and tostring(floor(p.used + 0.5)) or "---"
 
 	local alarm = p.hasData and p.used >= limit
 	local color = COLOR_THEME_SECONDARY3
 	if alarm then
 		color = ALARM_COLOR
-	elseif p.hasData and percent <= 2*opt.Reserve then
+	elseif p.hasData and p.used >= full * (100 - 2*opt.Reserve) / 100 then
 		color = WARN_COLOR
 	end
 	lcd.drawFilledRectangle(0, 0, w, h, color)
@@ -427,23 +426,24 @@ local function draw(w, h)
 	local big = h >= 170
 	lcd.drawText(floor(mainW/2), barH + (big and 22 or 20), used, (big and XXLSIZE or DBLSIZE) + CENTER + COLOR_THEME_PRIMARY1)
 
-	-- battery bar: green rest, a mark at the reserve
+	-- battery bar: it is empty at the reserve
 	local by = barH + (big and 112 or 60)
 	local bh = big and 34 or 14
 	if by + bh + 4 > h then return end
 	local bw = mainW - 20
 	lcd.drawFilledRectangle(10, by, bw, bh, COLOR_THEME_PRIMARY1)
 	lcd.drawFilledRectangle(12, by + 2, bw - 4, bh - 4, COLOR_THEME_PRIMARY2)
-	local fill = p.hasData and floor((bw - 4) * left / full) or 0
+	local fill = p.hasData and floor((bw - 4) * left / limit) or 0
 	if fill > 0 then
-		lcd.drawFilledRectangle(12, by + 2, fill, bh - 4, alarm and REST_COLOR or OK_COLOR)
+		lcd.drawFilledRectangle(12, by + 2, fill, bh - 4, OK_COLOR)
 	end
-	lcd.drawFilledRectangle(12 + floor((bw - 4) * opt.Reserve / 100), by, 2, bh, COLOR_THEME_PRIMARY1)
 
-	-- rest of the battery, estimated time to the reserve
+	-- rest to the reserve, estimated time to it
 	local y = by + bh + 4
 	if p.hasData and y + 22 <= h then
-		lcd.drawText(10, y, "Left "..percent.." %   "..floor(left + 0.5).." mAh", (y + 34 <= h and big and mainW >= 300 and MIDSIZE or 0) + COLOR_THEME_PRIMARY1)
+		local rest = "Left "..percent.." %   "..floor(left + 0.5).." mAh"
+		if alarm then rest = "Reserve used "..floor(p.used - limit + 0.5).." mAh" end
+		lcd.drawText(10, y, rest, (y + 34 <= h and big and mainW >= 300 and MIDSIZE or 0) + COLOR_THEME_PRIMARY1)
 		local flown = p.used - p.startUsed
 		if y + 62 <= h and p.flying and p.duration > 15 and flown > 0 and not alarm then
 			lcd.drawText(10, y + 36, "Time to reserve about "..minutes((limit - p.used) * p.duration / flown), COLOR_THEME_PRIMARY1)

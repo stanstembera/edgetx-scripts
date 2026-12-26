@@ -303,6 +303,11 @@ The main value is the consumed capacity in mAh, with a battery bar, the remainin
 capacity and the estimated time to the reserve. The background turns orange at twice
 the reserve and red at the reserve.
 
+A LiPo or Li-ion battery must not be discharged to zero, so the bar and *Left* count only
+the capacity that can be used, down to the reserve. With 4000 mAh and a reserve of 20 % it is
+3200 mAh: `Left 100 %` is a full battery, `Left 0 %` means land. After that the screen shows how
+much of the reserve has been used. Enter the capacity printed on the battery.
+
 | In flight | Reserve reached |
 |---|---|
 | <img src="docs/img/edf-flight-color.png" alt="EDF in flight on a color display" width="400"> | <img src="docs/img/edf-reserve-color.png" alt="EDF at the reserve on a color display" width="400"> |
@@ -310,7 +315,7 @@ the reserve and red at the reserve.
 | Setting                | Default | Description                                               |
 |------------------------|---------|-----------------------------------------------------------|
 | Battery capacity (mAh) | 4000    | Capacity of the battery in use, see below for more batteries |
-| Reserve (%)            | 20      | Beep, vibration and red screen, repeated every 10 s in flight |
+| Reserve (%)            | 20      | Part of the capacity that stays in the battery. Beep, vibration and red screen, repeated every 10 s in flight |
 | Announce every (mAh)   | 500     | Speaks the consumption, 0 turns it off                    |
 | mAh sensor             | none    | None: `Capa`, `EscC`, `RB1C`, `mAh` or `Cnsp` is found by name |
 | Reset switch           | none    | Flip it down to start again from zero                     |
@@ -440,8 +445,8 @@ Tested in the FrSky simulator (Ethos 26.2.1) of the X20 (800x480) and X18 (480x3
 
 ### EDF: battery consumption (Ethos)
 
-Works like the [EdgeTX version](#edf-battery-consumption): large consumed mAh, a battery bar,
-the estimated time to the reserve, yellow at twice the reserve and red at the reserve.
+Works like the [EdgeTX version](#edf-battery-consumption): large consumed mAh, a battery bar
+and the capacity left to the reserve, the estimated time to the reserve, yellow at twice the reserve and red at the reserve.
 
 | Reserve reached | Choice of the battery |
 |---|---|
@@ -451,7 +456,7 @@ the estimated time to the reserve, yellow at twice the reserve and red at the re
 |-----------------------|----------|----------------------------------------------------------------|
 | Battery 1, 2, 3       | 3200, 4000, 5000 mAh | Capacities of your batteries                       |
 | Battery in use        | 2        | Easier to choose by touch, see below                           |
-| Reserve               | 20 %     | Beep, vibration and red screen, repeated every 10 s in flight  |
+| Reserve               | 20 %     | Part of the capacity that stays in the battery. Beep, vibration and red screen, repeated every 10 s in flight  |
 | Announce every        | 500 mAh  | Speaks the consumption, 0 turns it off                         |
 | mAh or current sensor | none     | None: found automatically. A chosen current sensor is used to calculate the consumption |
 | Reset switch          | none     | Flip it to start again from zero                               |
