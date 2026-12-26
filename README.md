@@ -20,6 +20,8 @@ ethos/
 
 The [CSV log format](#csv-log-format) is the same on both platforms.
 
+The screenshots below come from simulations with sample flights.
+
 ## EdgeTX
 
 Both language folders hold three variants by display:
@@ -94,15 +96,15 @@ Real-time altitude graph with flight state tracking for DLG sailplanes.
 
 **Optional sensors:** GSpd (ELRS GPS for max speed tracking)
 
-**Display layout (212x64):**
+**Display:**
 
-```
- |                            | Flt  #Flight
- |                            | Alt  Alt[m]
- |         graph              | LnA  LaunchAlt[m]
- |                            | Lap  Lap[s]
- | Dur:Duration max:Speed     | RxB  RxB[V]
-```
+| 128x64 | 212x64 |
+|---|---|
+| <img src="docs/img/dlgf3k-128x64.png" alt="DLGF3K during the glide on a 128x64 display" width="400"> | <img src="docs/img/dlgf3k-212x64.png" alt="DLGF3K during the glide on a 212x64 display" width="400"> |
+
+`Flt` flight number, `Alt` altitude, `LnA` launch altitude, `Lap` glide time after the release,
+`Dur` flight duration, `max` maximum GPS speed, `RxB` receiver voltage. On 128x64 the large values
+are the altitude and the lap, the duration is at the bottom.
 
 **Log files:** `/LOGS/<ModelName>-LogBook-YYYY-MM-DD.csv`
 
@@ -131,25 +133,14 @@ Real-time altitude graph with flight tracking for motor-powered models.
 
 With a 3-position switch, the opposite position resets telemetry (flight counter, barometer, graph).
 
-**Display layout (128x64):**
+**Display:**
 
-```
- Alt[m]          #Flight
- Duration[s]     Bat[V]
- Speed[km/h]
- max:Speed       RxB[V]
- ModelName
-```
+| 128x64 | 212x64 |
+|---|---|
+| <img src="docs/img/motor-128x64.png" alt="MOTOR in flight on a 128x64 display" width="400"> | <img src="docs/img/motor-212x64.png" alt="MOTOR in flight on a 212x64 display" width="400"> |
 
-**Display layout (212x64):**
-
-```
- |                            | Flt  #Flight
- |                            | Alt  Alt[m]
- |         graph              | Dur  Duration[s]
- |                            | Spd  Speed[km/h]
- | ModelName B:Bat mx:Speed   | RxB  RxB[V]
-```
+`Dur` flight duration, `Spd` GPS speed (vertical speed without GPS), `mx` / `max` maximum speed,
+`B` / `Bat` flight battery voltage, `RxB` receiver voltage.
 
 **User-adjustable settings** (edit in script):
 
@@ -172,6 +163,10 @@ Companion telemetry page that displays lap times of the recorded flights. Reads 
 
 - **128x64:** 5 flights in a single column
 - **212x64:** 10 flights in two numbered columns
+
+| 128x64 | 212x64 |
+|---|---|
+| <img src="docs/img/result-128x64.png" alt="RESULT with the lap times on a 128x64 display" width="400"> | <img src="docs/img/result-212x64.png" alt="RESULT with the lap times on a 212x64 display" width="400"> |
 
 #### LOGVIEW.LUA — LogBook Viewer
 
@@ -196,25 +191,18 @@ started from the radio menu.
 | Flights  | **[+/-]** select flight, **[ENT]** graph, **[EXIT]** back  |
 | Detail   | **[+/-]** previous / next flight, **[EXIT]** back          |
 
-**Display layout (212x64):**
+**Display:**
 
-```
- |                            | Flt  #Flight
- |                            | Alt  MaxAlt[m]
- |    altitude graph          | LnA  LaunchAlt[m]
- |                            | Lap  Lap[s]
- | 3/12  TakeOff  Dur:Duration| Spd  MaxSpeed
-```
+| 128x64 | 212x64 |
+|---|---|
+| <img src="docs/img/logview-flights-128x64.png" alt="LOGVIEW, flights of one file on a 128x64 display" width="400"> | <img src="docs/img/logview-flights-212x64.png" alt="LOGVIEW, flights of one file on a 212x64 display" width="400"> |
 
-**Display layout (128x64):**
+| 128x64 | 212x64 |
+|---|---|
+| <img src="docs/img/logview-detail-128x64.png" alt="LOGVIEW, graph of one flight on a 128x64 display" width="400"> | <img src="docs/img/logview-detail-212x64.png" alt="LOGVIEW, graph of one flight on a 212x64 display" width="400"> |
 
-```
- |                  | F#Flight
- |                  | Mx MaxAlt
- |  altitude graph  | Ln LaunchAlt
- |                  | Lp Lap
- | TakeOff          | D  Duration / S MaxSpeed / 3/12
-```
+`Mx` / `Alt` maximum altitude, `Ln` / `LnA` launch altitude, `Lp` / `Lap` glide time, `D` / `Dur` duration,
+`S` / `Spd` maximum speed. At the bottom is the take-off time, `4/6` is the position in the list.
 
 **User-adjustable settings** (edit in script):
 
@@ -247,6 +235,14 @@ so in `edgetx/en/color/` the telemetry pages are **widgets**:
 | `WIDGETS/RESULT/main.lua`    | Flight times, longest first                         |
 | `WIDGETS/FLTLIB/lib.lua`     | Shared code, **required by all but RESULT**         |
 | `SCRIPTS/TOOLS/LOGVIEW.lua`  | Logbook viewer with touch control                   |
+
+| DLGF3K | MOTOR |
+|---|---|
+| <img src="docs/img/dlgf3k-color.png" alt="DLGF3K during the glide on a color display" width="400"> | <img src="docs/img/motor-color.png" alt="MOTOR in flight on a color display" width="400"> |
+
+| RESULT | LOGVIEW |
+|---|---|
+| <img src="docs/img/result-color.png" alt="RESULT with the lap times on a color display" width="400"> | <img src="docs/img/logview-detail-color.png" alt="LOGVIEW, graph of one flight on a color display" width="400"> |
 
 Flight detection, sensors and the CSV format are the same as in the monochrome
 scripts, `AltGraph` has 160 samples. Differences:
@@ -284,6 +280,10 @@ widgets can be installed side by side; use only one of them per model. The radio
 passes touch to a widget only in **full screen** (long-press the widget and choose
 full screen; long-press **[RTN]** to leave).
 
+| Waiting for a swipe | Ready for the launch |
+|---|---|
+| <img src="docs/img/dlgtouch-stop-color.png" alt="DLGTOUCH before the swipe up on a color display" width="400"> | <img src="docs/img/dlgtouch-ready-color.png" alt="DLGTOUCH ready for the launch on a color display" width="400"> |
+
 | Gesture    | Action                                                          |
 |------------|-----------------------------------------------------------------|
 | Swipe up   | Get ready for the launch (READY)                                |
@@ -303,6 +303,10 @@ The main value is the consumed capacity in mAh, with a battery bar, the remainin
 capacity and the estimated time to the reserve. The background turns orange at twice
 the reserve and red at the reserve.
 
+| In flight | Reserve reached |
+|---|---|
+| <img src="docs/img/edf-flight-color.png" alt="EDF in flight on a color display" width="400"> | <img src="docs/img/edf-reserve-color.png" alt="EDF at the reserve on a color display" width="400"> |
+
 | Setting                | Default | Description                                               |
 |------------------------|---------|-----------------------------------------------------------|
 | Battery capacity (mAh) | 4000    | Capacity of the battery in use, see below for more batteries |
@@ -318,6 +322,8 @@ the reserve and red at the reserve.
 
 **Choice of the battery by touch:** open the widget in full screen (long press, *Full
 screen*) before the flight. It offers three batteries:
+
+<img src="docs/img/edf-battery-color.png" alt="EDF, choice of the battery on a color display" width="400">
 
 - Tap the capacity of the battery you have just connected. The consumption starts again from zero.
 - *+100* and *-100* above and below a battery change its capacity.
@@ -397,6 +403,14 @@ are identical, so either language can overwrite the other. When changing the cod
 Tested in the FrSky simulator (Ethos 26.2.1) of the X20 (800x480) and X18 (480x320),
 **not yet on a real radio**. Older Ethos versions have not been tried.
 
+| DLGF3K | LOGVIEW, one flight |
+|---|---|
+| <img src="docs/img/dlgf3k-ethos.png" alt="DLGF3K during the glide on Ethos" width="400"> | <img src="docs/img/logview-detail-ethos.png" alt="LOGVIEW, graph of one flight on Ethos" width="400"> |
+
+| LOGVIEW, flights | EDF |
+|---|---|
+| <img src="docs/img/logview-flights-ethos.png" alt="LOGVIEW, flights of one file on Ethos" width="400"> | <img src="docs/img/edf-flight-ethos.png" alt="EDF in flight on Ethos" width="400"> |
+
 ### Installation (Ethos)
 
 1. Copy the folder `DLGF3K` or `EDF`, or both, from `ethos/en/color/scripts` to `scripts` on the radio, so that e.g. `scripts/DLGF3K/main.lua` exists, and restart the radio.
@@ -428,6 +442,10 @@ Tested in the FrSky simulator (Ethos 26.2.1) of the X20 (800x480) and X18 (480x3
 
 Works like the [EdgeTX version](#edf-battery-consumption): large consumed mAh, a battery bar,
 the estimated time to the reserve, yellow at twice the reserve and red at the reserve.
+
+| Reserve reached | Choice of the battery |
+|---|---|
+| <img src="docs/img/edf-reserve-ethos.png" alt="EDF at the reserve on Ethos" width="400"> | <img src="docs/img/edf-battery-ethos.png" alt="EDF, choice of the battery on Ethos" width="400"> |
 
 | Setting               | Default  | Description                                                    |
 |-----------------------|----------|----------------------------------------------------------------|
