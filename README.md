@@ -2,10 +2,21 @@
 
 Telemetry scripts for flight tracking on RC transmitters. The repository has two main parts:
 
-| Platform            | Folder               | Models                               | Languages                   |
-|---------------------|----------------------|--------------------------------------|-----------------------------|
-| [EdgeTX](#edgetx)   | [`edgetx/`](edgetx/) | DLG sailplanes, motor models, EDF jets | English `en/`, Czech `cz/` |
-| [Ethos](#ethos)     | [`ethos/`](ethos/)   | DLG sailplanes                       | Follows the radio language  |
+| Platform          | Folder               | Models                                 |
+|-------------------|----------------------|----------------------------------------|
+| [EdgeTX](#edgetx) | [`edgetx/`](edgetx/) | DLG sailplanes, motor models, EDF jets |
+| [Ethos](#ethos)   | [`ethos/`](ethos/)   | DLG sailplanes                         |
+
+Both parts are organized the same way, by language and display:
+
+```
+edgetx/
+  en/   128x64/  212x64/  color/
+  cz/   128x64/  212x64/  color/
+ethos/
+  en/   color/
+  cz/   color/
+```
 
 The [CSV log format](#csv-log-format) is the same on both platforms.
 
@@ -361,15 +372,23 @@ either language can overwrite the other on the SD card. Use only one of them at 
 
 ## Ethos
 
-The `ethos/` folder holds DLGF3K, RESULT and LOGVIEW for FrSky radios with Ethos.
-Texts are Czech or English by the language of the radio, so there is only one version.
+DLGF3K, RESULT and LOGVIEW for FrSky radios with Ethos. All of them have a color display
+and the layout adapts to its size, so there is one variant in each language:
+
+| Folder            | Language |
+|-------------------|----------|
+| `ethos/en/color/` | English  |
+| `ethos/cz/color/` | Czech    |
+
+The two differ only in the variable `language` in `core.lua`. Stored settings and logs
+are identical, so either language can overwrite the other. When changing the code, edit both.
 
 Tested in the FrSky simulator (Ethos 26.2.1) of the X20 (800x480) and X18 (480x320),
 **not yet on a real radio**. Older Ethos versions have not been tried.
 
 ### Installation (Ethos)
 
-1. Copy the whole folder `ethos/scripts/DLGF3K` to `scripts` on the radio, so that `scripts/DLGF3K/main.lua` exists, and restart the radio.
+1. Copy the whole folder `ethos/en/color/scripts/DLGF3K` to `scripts` on the radio, so that `scripts/DLGF3K/main.lua` exists, and restart the radio.
 2. Select the model and discover its telemetry sensors.
 3. In *Configure screens* add a screen, preferably with a single full-size widget, and choose `DLGF3K`.
 4. Tap the widget there to open its settings and choose the launch switch.
@@ -394,9 +413,8 @@ Tested in the FrSky simulator (Ethos 26.2.1) of the X20 (800x480) and X18 (480x3
 - The viewer lists the newest flights first. Buttons under the graph step through flights,
   **[RTN]** goes one page back.
 
-**Česky:** zkopíruj celou složku `ethos/scripts/DLGF3K` do složky `scripts` v rádiu a
-rádio restartuj. Texty jsou česky, pokud má rádio nastavenou češtinu. Prohlížeč letů je
-v menu *Systém*.
+**Česky:** zkopíruj celou složku `ethos/cz/color/scripts/DLGF3K` do složky `scripts`
+v rádiu a rádio restartuj. Prohlížeč letů je v menu *Systém*.
 
 ## CSV log format
 

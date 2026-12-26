@@ -1,6 +1,7 @@
 --	Shared code of the Ethos scripts. Returns the table "core".
 
 local core = {
+	language = "en",			-- texts: "en" or "cz"
 	SAMPLES = 160,				-- altitude samples per flight (also the length of AltGraph in the CSV)
 	EMPTY = -10,				-- value of an unused sample
 	logDir = "/logs",
@@ -55,8 +56,7 @@ local czech = {
 }
 
 core.tr = function(text)
-	local locale = system.getLocale()
-	if locale == "cs" or locale == "cz" then
+	if core.language == "cz" then
 		return czech[text] or text
 	end
 	return text
