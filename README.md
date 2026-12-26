@@ -1,17 +1,17 @@
 # rc-telemetry-scripts
 
-Telemetry scripts for flight tracking on RC transmitters: DLG sailplanes, motor models and EDF jets.
+Telemetry scripts for flight tracking on RC transmitters. The repository has two main parts:
 
-| Platform      | Folder                                 | Language                           |
-|---------------|----------------------------------------|------------------------------------|
-| EdgeTX/OpenTX | [`edgetx/en/`](edgetx/en/)             | English                            |
-| EdgeTX/OpenTX | [`edgetx/cz/`](edgetx/cz/)             | Czech                              |
-| FrSky Ethos   | [`ethos/`](ethos/)                     | Czech or English, set by the radio |
+| Platform            | Folder               | Models                               | Languages                   |
+|---------------------|----------------------|--------------------------------------|-----------------------------|
+| [EdgeTX](#edgetx)   | [`edgetx/`](edgetx/) | DLG sailplanes, motor models, EDF jets | English `en/`, Czech `cz/` |
+| [Ethos](#ethos)     | [`ethos/`](ethos/)   | DLG sailplanes                       | Follows the radio language  |
 
-The Ethos version contains the DLG scripts only and is described in [FrSky Ethos](#frsky-ethos).
-All other sections are about EdgeTX.
+The [CSV log format](#csv-log-format) is the same on both platforms.
 
-Both EdgeTX language folders hold three variants by display:
+## EdgeTX
+
+Both language folders hold three variants by display:
 
 | Folder    | Resolution | Example radios                                     |
 |-----------|------------|----------------------------------------------------|
@@ -20,7 +20,7 @@ Both EdgeTX language folders hold three variants by display:
 | `color/`  | color      | RadioMaster GX15 (480x320), EdgeTX 2.12.3 or newer |
 
 The two monochrome variants are identical in logic and differ only in screen
-layout. The color variant is described in [Color radios](#color-radios-edgetx).
+layout. The color variant is described in [Color radios](#color-radios).
 
 The 212x64 variant uses the extra width for a wider altitude graph (128 px of
 samples instead of 92) and a dedicated info panel on the right, so values no
@@ -33,9 +33,17 @@ The paths below are for the English version. For Czech take the same folders fro
 `SCRIPTS/TELEMETRY/`; `LOGVIEW` is a standalone tool for reviewing the recorded
 logbooks and belongs in `SCRIPTS/TOOLS/`.
 
-## Scripts
+### Installation (monochrome radios)
 
-### DLGF3K.LUA — DLG Flight Telemetry
+1. Copy desired scripts from the folder matching your radio (`edgetx/en/128x64/SCRIPTS/TELEMETRY/` or `edgetx/en/212x64/SCRIPTS/TELEMETRY/`) to `SCRIPTS/TELEMETRY/` on your radio's SD card.
+2. In EdgeTX, open the model settings, go to the **DISPLAY** page, set a screen to type **Script** and select the script.
+3. Optionally add `RESULT` as a second telemetry screen (for DLGF3K).
+4. Long-press **[ENT]** on the telemetry screen to configure the switch.
+5. For the logbook viewer, copy `LOGVIEW.LUA` from `SCRIPTS/TOOLS/` of the matching folder to `SCRIPTS/TOOLS/` on the SD card. It then appears in **Radio settings → Tools** as *LOGVIEW*; it can also be run straight from the SD browser (**Radio settings → SD card**, long press the file → **Execute**).
+
+### Scripts
+
+#### DLGF3K.LUA — DLG Flight Telemetry
 
 Real-time altitude graph with flight state tracking for DLG sailplanes.
 
@@ -87,9 +95,7 @@ Real-time altitude graph with flight state tracking for DLG sailplanes.
 
 **Log files:** `/LOGS/<ModelName>-LogBook-YYYY-MM-DD.csv`
 
----
-
-### MOTOR.LUA — Motor Model Telemetry
+#### MOTOR.LUA — Motor Model Telemetry
 
 Real-time altitude graph with flight tracking for motor-powered models.
 
@@ -149,43 +155,14 @@ With a 3-position switch, the opposite position resets telemetry (flight counter
 
 **Log files:** `/LOGS/<ModelName>-LogBook-YYYY-MM-DD.csv`
 
----
-
-### CSV Log Format
-
-Both scripts write the same CSV format for unified import:
-
-```
-Date,TakeOff,Land,FlightNo,LaunchAltitude,MaxAltitude,MaxSpeed,Duration,Lap,AltGraph
-```
-
-| Column          | Description                                      |
-|-----------------|--------------------------------------------------|
-| Date            | Flight date (YYYY-MM-DD)                         |
-| TakeOff         | Take-off time (HH:MM:SS)                         |
-| Land            | Landing time (HH:MM:SS)                          |
-| FlightNo        | Flight number within session                     |
-| LaunchAltitude  | Altitude at launch/motor cutoff (m)              |
-| MaxAltitude     | Maximum altitude reached (m)                     |
-| MaxSpeed        | Maximum GPS speed (km/h), 0 if no GPS            |
-| Duration        | Flight duration (s)                              |
-| Lap             | Glide time after release (s), 0 for motor models |
-| AltGraph        | Altitude samples separated by `_`                |
-
-The number of `AltGraph` samples equals the graph width: 92 on 128x64, 128 on 212x64.
-
----
-
-### RESULT.LUA — Flight Results
+#### RESULT.LUA — Flight Results
 
 Companion telemetry page that displays lap times of the recorded flights. Reads data from the `logBook` populated by DLGF3K.
 
 - **128x64:** 5 flights in a single column
 - **212x64:** 10 flights in two numbered columns
 
----
-
-### LOGVIEW.LUA — LogBook Viewer
+#### LOGVIEW.LUA — LogBook Viewer
 
 Standalone script that browses the CSV logbooks already stored on the SD card, so
 past flights can be reviewed without a computer and without the model being
@@ -245,7 +222,7 @@ On firmware without the `dir()` function the folder cannot be listed, so the vie
 falls back to probing logbook file names of the **current model** for the last
 `probeDays` days.
 
-## Color radios (EdgeTX)
+### Color radios
 
 EdgeTX radios with a color display do not run scripts from `SCRIPTS/TELEMETRY/`,
 so in `edgetx/en/color/` the telemetry pages are **widgets**:
@@ -289,7 +266,7 @@ defaults of both variants are the same physical position.
 MOTOR needs a 3-position switch: the middle position ends the flight, the
 opposite one also resets the displayed values and the flight counter.
 
-### DLGTOUCH: launch by touch
+#### DLGTOUCH: launch by touch
 
 The same as DLGF3K, but launch mode is armed by a gesture instead of a switch. Both
 widgets can be installed side by side; use only one of them per model. The radio
@@ -309,7 +286,7 @@ full screen; long-press **[RTN]** to leave).
 - With *Manually* only a swipe down (or the switch) ends the flight.
 - A launch switch may be set too, it then works as in DLGF3K. The default is none.
 
-### EDF: battery consumption
+#### EDF: battery consumption
 
 The main value is the consumed capacity in mAh, with a battery bar, the remaining
 capacity and the estimated time to the reserve. The background turns orange at twice
@@ -337,7 +314,7 @@ the reserve and red at the reserve.
 - Compare the shown value with the charger after the first flights and correct the
   sensor ratio if they differ. Do not rely on the alarm before that.
 
-### Demo mode
+#### Demo mode
 
 Demo mode lets you try the widgets on the radio without a model. Choose a free
 switch as *Demo switch* and flip it down; the title bar
@@ -355,7 +332,7 @@ shows `DEMO` and simulated values replace the sensors.
 - Demo starts only when the switch is flipped, not when it is already down at power
   up, and it never interrupts a real flight in progress.
 
-### Installation (color radios)
+#### Installation (color radios)
 
 1. Copy the `WIDGETS` and `SCRIPTS` folders from `edgetx/en/color/` to the root of the SD card and restart the radio.
 2. Select the model and discover its telemetry sensors (Alt, RxBt, ...).
@@ -367,7 +344,22 @@ shows `DEMO` and simulated values replace the sensors.
 **Viewer control:** wheel or tap selects, **[ENT]** or tap opens, swipe scrolls a
 page or steps through flights, **[RTN]** or a tap on the title bar goes back.
 
-## FrSky Ethos
+### Czech version / Česká verze
+
+The `edgetx/cz/` folder holds the same scripts with Czech texts: `edgetx/cz/128x64/`,
+`edgetx/cz/212x64/` and `edgetx/cz/color/`. Install them as described above, just copy
+from `edgetx/cz/`. File names, stored settings and the CSV format are identical, so
+either language can overwrite the other on the SD card. Use only one of them at a time.
+
+- Monochrome radios show the texts without diacritics, their fonts do not contain them.
+- The Czech monochrome setup names the physical switch position: NAHORU is lever up,
+  DOLU lever down. The English one names them the other way round.
+- When changing the code, edit both language versions.
+
+**Česky:** zkopíruj složky z `edgetx/cz/128x64`, `edgetx/cz/212x64` nebo
+`edgetx/cz/color` (podle displeje) do kořene SD karty. Přepnutí z anglické verze nastavení ani uložené lety nesmaže.
+
+## Ethos
 
 The `ethos/` folder holds DLGF3K, RESULT and LOGVIEW for FrSky radios with Ethos.
 Texts are Czech or English by the language of the radio, so there is only one version.
@@ -375,7 +367,7 @@ Texts are Czech or English by the language of the radio, so there is only one ve
 Tested in the FrSky simulator (Ethos 26.2.1) of the X20 (800x480) and X18 (480x320),
 **not yet on a real radio**. Older Ethos versions have not been tried.
 
-**Installation:**
+### Installation (Ethos)
 
 1. Copy the whole folder `ethos/scripts/DLGF3K` to `scripts` on the radio, so that `scripts/DLGF3K/main.lua` exists, and restart the radio.
 2. Select the model and discover its telemetry sensors.
@@ -383,6 +375,8 @@ Tested in the FrSky simulator (Ethos 26.2.1) of the X20 (800x480) and X18 (480x3
 4. Tap the widget there to open its settings and choose the launch switch.
 5. Optionally place `DLG results` in another widget of the same model.
 6. The viewer is in the *System* menu as *Flight viewer*.
+
+### Widget settings (Ethos)
 
 | Setting         | Default   | Description                                                  |
 |-----------------|-----------|--------------------------------------------------------------|
@@ -404,35 +398,35 @@ Tested in the FrSky simulator (Ethos 26.2.1) of the X20 (800x480) and X18 (480x3
 rádio restartuj. Texty jsou česky, pokud má rádio nastavenou češtinu. Prohlížeč letů je
 v menu *Systém*.
 
-## Installation (monochrome radios)
+## CSV log format
 
-1. Copy desired scripts from the folder matching your radio (`edgetx/en/128x64/SCRIPTS/TELEMETRY/` or `edgetx/en/212x64/SCRIPTS/TELEMETRY/`) to `SCRIPTS/TELEMETRY/` on your radio's SD card.
-2. In EdgeTX, open the model settings, go to the **DISPLAY** page, set a screen to type **Script** and select the script.
-3. Optionally add `RESULT` as a second telemetry screen (for DLGF3K).
-4. Long-press **[ENT]** on the telemetry screen to configure the switch.
-5. For the logbook viewer, copy `LOGVIEW.LUA` from `SCRIPTS/TOOLS/` of the matching folder to `SCRIPTS/TOOLS/` on the SD card. It then appears in **Radio settings → Tools** as *LOGVIEW*; it can also be run straight from the SD browser (**Radio settings → SD card**, long press the file → **Execute**).
+DLGF3K and MOTOR write the same CSV format on EdgeTX and Ethos:
 
-## Czech version / Česká verze
+```
+Date,TakeOff,Land,FlightNo,LaunchAltitude,MaxAltitude,MaxSpeed,Duration,Lap,AltGraph
+```
 
-The `edgetx/cz/` folder holds the same scripts with Czech texts: `edgetx/cz/128x64/`,
-`edgetx/cz/212x64/` and `edgetx/cz/color/`. Install them as described above, just copy
-from `edgetx/cz/`. File names,
-stored settings and the CSV format are identical, so either language can overwrite
-the other on the SD card. Use only one of them at a time.
+| Column          | Description                                      |
+|-----------------|--------------------------------------------------|
+| Date            | Flight date (YYYY-MM-DD)                         |
+| TakeOff         | Take-off time (HH:MM:SS)                         |
+| Land            | Landing time (HH:MM:SS)                          |
+| FlightNo        | Flight number within session                     |
+| LaunchAltitude  | Altitude at launch/motor cutoff (m)              |
+| MaxAltitude     | Maximum altitude reached (m)                     |
+| MaxSpeed        | Maximum GPS speed (km/h), 0 if no GPS            |
+| Duration        | Flight duration (s)                              |
+| Lap             | Glide time after release (s), 0 for motor models |
+| AltGraph        | Altitude samples separated by `_`                |
 
-- Monochrome radios show the texts without diacritics, their fonts do not contain them.
-- The Czech monochrome setup names the physical switch position: NAHORU is lever up,
-  DOLU lever down. The English one names them the other way round.
-- When changing the code, edit both language versions.
-
-**Česky:** zkopíruj složky z `edgetx/cz/128x64`, `edgetx/cz/212x64` nebo
-`edgetx/cz/color` (podle displeje) do kořene SD karty. Přepnutí z anglické verze nastavení ani uložené lety nesmaže.
+The number of `AltGraph` samples equals the graph width: 92 on 128x64, 128 on 212x64, 160 on color
+displays and Ethos.
 
 ## Hardware
 
-- Monochrome LCD radios: **128x64** (e.g. FrSky Taranis Q X7, RadioMaster Zorro) and **212x64** (e.g. FrSky Taranis X9D+, X9E)
-- Color LCD radios with EdgeTX 2.12 or newer, designed for the RadioMaster GX15 (480x320, supported since EdgeTX 2.12.3)
-- FrSky radios with Ethos, designed for 800x480 and 480x320 displays
+- **EdgeTX**, monochrome displays: **128x64** (e.g. FrSky Taranis Q X7, RadioMaster Zorro) and **212x64** (e.g. FrSky Taranis X9D+, X9E)
+- **EdgeTX** 2.12 or newer, color displays: designed for the RadioMaster GX15 (480x320, supported since EdgeTX 2.12.3)
+- **Ethos**, FrSky radios: designed for 800x480 and 480x320 displays
 - Requires a barometric altitude sensor (e.g. FrSky FVAS-02)
 - Optional: ELRS GPS module (e.g. RadioMaster ELRS GPS) for speed tracking in MOTOR script
 

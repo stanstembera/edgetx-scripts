@@ -17,7 +17,7 @@ rev 2.3 11/21/2021
   Osa času se po zaplnění sama zvětší o 33 %.
   Osa výšky se po překročení maxima sama zvětší o 5 m.
 
-  Graf vychází ze skriptu pro OpenTX. Skript nepotřebuje žádné další soubory.
+  Graf vychází ze staršího skriptu. Skript nepotřebuje žádné další soubory.
 
   Česká verze. Texty na displeji jsou bez diakritiky, písmo černobílých
   rádií ji nemá.
@@ -329,7 +329,7 @@ end
 -- other (EVT_VIRTUAL_INC is EVT_KEY_FIRST(KEY_PLUS), followed by EVT_PLUS_BREAK),
 -- so matching both would advance the selection twice. Match the portable
 -- EVT_VIRTUAL_* constants only, and fall back to the legacy names just when the
--- virtual ones are missing (OpenTX before 2.3).
+-- virtual ones are missing.
 local EVT_INC		= EVT_VIRTUAL_INC or EVT_PLUS_BREAK
 local EVT_INC_REPT	= EVT_VIRTUAL_INC_REPT or EVT_PLUS_REPT
 local EVT_DEC		= EVT_VIRTUAL_DEC or EVT_MINUS_BREAK

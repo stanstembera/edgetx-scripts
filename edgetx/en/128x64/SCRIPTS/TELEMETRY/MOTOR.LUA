@@ -16,11 +16,11 @@ rev 2.3 11/21/2021
 rev 3.0 08/01/2025
   Stanley J. Stembera
 
-  LUA Script for OpenTX to graph altitude vs time for motor models.
+  LUA Script for EdgeTX to graph altitude vs time for motor models.
   X-axis will automatically re-scale by +33% seconds if the max is reached.
   Y-axis will automatically re-scale by +10 m if the max is reached.
 
-  The graph code is leveraged from an openTX script.
+  The graph code is leveraged from an earlier script.
   There are no other files required (such as BMP images) to run this script.
 
   128x64
@@ -334,7 +334,7 @@ end
 -- other (EVT_VIRTUAL_INC is EVT_KEY_FIRST(KEY_PLUS), followed by EVT_PLUS_BREAK),
 -- so matching both would advance the selection twice. Match the portable
 -- EVT_VIRTUAL_* constants only, and fall back to the legacy names just when the
--- virtual ones are missing (OpenTX before 2.3).
+-- virtual ones are missing.
 local EVT_INC		= EVT_VIRTUAL_INC or EVT_PLUS_BREAK
 local EVT_INC_REPT	= EVT_VIRTUAL_INC_REPT or EVT_PLUS_REPT
 local EVT_DEC		= EVT_VIRTUAL_DEC or EVT_MINUS_BREAK
