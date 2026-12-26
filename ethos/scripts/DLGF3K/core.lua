@@ -192,8 +192,14 @@ end
 --  ================================
 local big = system.getVersion().lcdWidth >= 640	-- 800x480 displays need larger fonts
 local SMALL = big and FONT_S or FONT_XS
-local SMALL_BOLD = big and FONT_S_BOLD or FONT_XS_BOLD
-local TITLE = big and FONT_STD_BOLD or FONT_S_BOLD
+local S_BOLD = FONT_S_BOLD or FONT_S				-- some radios do not have all bold fonts
+local SMALL_BOLD = big and S_BOLD or FONT_XS_BOLD or FONT_XS
+local TITLE = big and FONT_STD_BOLD or S_BOLD
+
+local VALUE_FONTS = {}							-- from the largest
+for _, name in ipairs({ "FONT_XL", "FONT_L_BOLD", "FONT_L", "FONT_STD_BOLD", "FONT_S_BOLD", "FONT_S" }) do
+	if _G[name] then VALUE_FONTS[#VALUE_FONTS+1] = _G[name] end
+end
 
 local LAUNCH_COLOR = lcd.RGB(255, 140, 0)
 local ACTIVE_COLOR = lcd.RGB(255, 170, 0)		-- title bar while a flight is running
@@ -321,6 +327,29 @@ core.panelWidth = function(w)					-- info panel next to a graph
 	return math.max(110, floor(w * 0.27))
 end
 
+--	Largest font usable for all values of the panel. A value may reach up beside its
+--	label, but not over it. Returns the font and the text height.
+local function panelFont(rows, w, room)
+	local labelW = {}
+	lcd.font(SMALL)
+	for i, row in ipairs(rows) do
+		labelW[i] = lcd.getTextSize(row[1])
+	end
+	for n, font in ipairs(VALUE_FONTS) do
+		lcd.font(font)
+		local fits, textH = true, nil
+		for i, row in ipairs(rows) do
+			local tw
+			tw, textH = lcd.getTextSize(row[2])
+			if tw > w - 12 or textH > room + 6 or (textH > room and labelW[i] + tw > w - 16) then
+				fits = false
+				break
+			end
+		end
+		if fits or n == #VALUE_FONTS then return font, textH end
+	end
+end
+
 --	rows: { { label, value, warning }, ... }
 --	label in the top left corner of the row, value below it; one line in low rows
 core.drawPanel = function(rows, x, y, w, h)
@@ -328,6 +357,8 @@ core.drawPanel = function(rows, x, y, w, h)
 	local text = textColor()
 	lcd.font(SMALL)
 	local _, labelH = lcd.getTextSize("0")
+	local room = rowH - labelH
+	local valueFont, valueH = panelFont(rows, w, room)
 	for i, row in ipairs(rows) do
 		local ry = y + (i-1) * rowH
 		if i > 1 then
@@ -339,14 +370,13 @@ core.drawPanel = function(rows, x, y, w, h)
 		if rowH >= 2.2*labelH then
 			lcd.drawText(x + 5, ry + 1, row[1])
 			lcd.color(row[3] and WARNING_COLOR or text)
-			local room = rowH - labelH
-			local valueH = fitFont(row[2], w - 12, room + 6, { FONT_XL, FONT_L_BOLD, FONT_STD_BOLD, FONT_S_BOLD })
+			lcd.font(valueFont)
 			lcd.drawText(x + w - 6, ry + labelH + floor((room - valueH)/2), row[2], RIGHT)
 		else
 			lcd.drawText(x + 5, ry + floor((rowH - labelH)/2), row[1])
 			lcd.color(row[3] and WARNING_COLOR or text)
-			local valueH = fitFont(row[2], w * 0.6, rowH, { FONT_S_BOLD, SMALL_BOLD })
-			lcd.drawText(x + w - 6, ry + floor((rowH - valueH)/2), row[2], RIGHT)
+			local lowH = fitFont(row[2], w * 0.6, rowH, { S_BOLD, SMALL_BOLD })
+			lcd.drawText(x + w - 6, ry + floor((rowH - lowH)/2), row[2], RIGHT)
 		end
 	end
 end
@@ -361,7 +391,7 @@ core.drawFlight = function(w, h, view)
 	if h < 6*smallH or w < 150 then				-- tiny: values only
 		lcd.color(textColor())
 		lcd.drawText(5, 2, view.state.."  #"..view.number)
-		fitFont(main[2], w - 10, h - smallH - 2, { FONT_XL, FONT_L_BOLD, FONT_STD_BOLD, FONT_S_BOLD })
+		fitFont(main[2], w - 10, h - smallH - 2, VALUE_FONTS)
 		lcd.drawText(5, smallH + 2, main[2])
 		return
 	end
