@@ -78,6 +78,47 @@ local function firstId(names)
 	return 0
 end
 
+--	Three batteries of the model, one of them is in use. They are chosen by touch in full
+--	screen and kept in a small file, a widget can not change its own settings.
+local batteries = nil
+local BATTERY_STEP, BATTERY_MIN, BATTERY_MAX = 100, 100, 30000
+
+local function batteryFile(key)
+	return "/WIDGETS/EDF/"..string.gsub(key, "[^%w%-_]", "_")..".txt"
+end
+
+local function loadBatteries(key, capacity)
+	batteries = nil
+	local file = io.open(batteryFile(key), "r")
+	if file then
+		local a, b, c, slot = string.match(io.read(file, 40) or "", "^(%d+),(%d+),(%d+),([123])")
+		io.close(file)
+		if slot then
+			batteries = { floor(tonumber(a)), floor(tonumber(b)), floor(tonumber(c)), slot = floor(tonumber(slot)) }
+			for i = 1, 3 do
+				batteries[i] = math.max(BATTERY_MIN, math.min(batteries[i], BATTERY_MAX))
+			end
+		end
+	end
+	if batteries == nil then					-- first use: capacity from the settings, a smaller and a larger one
+		local small = math.max(floor(capacity * 0.8 / 100) * 100, BATTERY_MIN)
+		local large = math.min(math.ceil(capacity * 1.25 / 100) * 100, BATTERY_MAX)
+		batteries = { small, capacity, large, slot = 2 }
+	end
+	batteries.key = key
+end
+
+local function saveBatteries()
+	local file = io.open(batteryFile(batteries.key), "w")
+	if file == nil then return end				-- the choice is then kept until the radio is turned off
+	io.write(file, table.concat(batteries, ",")..","..batteries.slot.."\n")
+	io.close(file)
+end
+
+local function capacity()
+	return batteries[batteries.slot]
+end
+
 local function findSensors()
 	pack.mahId = firstId(settings.mahNames)
 	pack.currId = firstId(settings.currNames)
@@ -179,7 +220,7 @@ end
 local function readDemo(p, now)					-- the battery is used up in about 75 s
 	local t = now - p.demo
 	p.link, p.hasMah, p.hasSensor, p.hasData = true, true, true, true
-	p.used = p.options.Capacity * math.min(t/75, 0.95)
+	p.used = capacity() * math.min(t/75, 0.95)
 	p.curr = 70 + 15*math.sin(t/4)
 	p.volt = 25 - 3.5*math.min(t/75, 1)
 end
@@ -210,7 +251,7 @@ local function writeLog(p)
 end
 
 local function reserveAt(opt)					-- consumption at which the reserve begins (mAh)
-	return opt.Capacity * (100 - opt.Reserve) / 100
+	return capacity() * (100 - opt.Reserve) / 100
 end
 
 local function announce(p, now)
@@ -236,6 +277,15 @@ local function announce(p, now)
 	else
 		p.alarm = nil
 	end
+end
+
+local function startFromZero(p)
+	p.base = p.raw
+	p.sum = 0
+	p.used = 0
+	p.startUsed = 0
+	clearAlarms(p)
+	beep(100)
 end
 
 local function tick()
@@ -268,12 +318,7 @@ local function tick()
 
 		local reset = lib.number(opt.Reset) > 0
 		if reset and p.resetOn == false then	-- only when flipped, not when already on after power up
-			p.base = p.raw
-			p.sum = 0
-			p.used = 0
-			p.startUsed = 0
-			clearAlarms(p)
-			beep(100)
+			startFromZero(p)
 		end
 		p.resetOn = reset
 
@@ -317,14 +362,14 @@ local function minutes(seconds)
 	return string.format("%d:%02d", floor(seconds/60), seconds % 60)
 end
 
-local function draw(widget)
+local function draw(w, h)
 	local p = pack
 	local opt = p.options
 	local dec = lib.decimalZero
-	local w, h = widget.zone.w, widget.zone.h
 	local limit = reserveAt(opt)
-	local left = math.max(opt.Capacity - p.used, 0)
-	local percent = floor(left * 100 / opt.Capacity + 0.5)
+	local full = capacity()
+	local left = math.max(full - p.used, 0)
+	local percent = floor(left * 100 / full + 0.5)
 	local used = p.hasData and tostring(floor(p.used + 0.5)) or "---"
 
 	local alarm = p.hasData and p.used >= limit
@@ -347,9 +392,9 @@ local function draw(widget)
 	local barH = 24
 	lcd.drawFilledRectangle(0, 0, w, barH, COLOR_THEME_SECONDARY1)
 
-	local full = w >= 300 and h >= 150
+	local wide = w >= 300 and h >= 150
 	local mainW = w
-	if full then
+	if wide then
 		local panelW = lib.panelWidth(w)
 		mainW = w - panelW
 		lcd.drawText(6, 3, model.getInfo().name, COLOR_THEME_PRIMARY2)
@@ -374,7 +419,11 @@ local function draw(widget)
 	-- main value
 	local label = p.hasSensor and (p.hasMah and "USED mAh" or "USED mAh (from current)") or "No mAh or current sensor"
 	local notice = p.logError and "LOG NOT SAVED" or p.lost and "mAh SENSOR LOST" or alarm and "RESERVE - LAND"
+		or p.changed and getTime() - p.changed < 300 and "New battery "..full.." mAh"
 	lcd.drawText(10, barH + 5, notice or label, (notice and BOLD or 0) + COLOR_THEME_PRIMARY1)
+	if mainW >= 300 or mainW >= 200 and p.hasMah and not notice then	-- battery in use
+		lcd.drawText(mainW - 10, barH + 5, "Bat. "..full, RIGHT + COLOR_THEME_PRIMARY1)
+	end
 	local big = h >= 170
 	lcd.drawText(floor(mainW/2), barH + (big and 22 or 20), used, (big and XXLSIZE or DBLSIZE) + CENTER + COLOR_THEME_PRIMARY1)
 
@@ -385,7 +434,7 @@ local function draw(widget)
 	local bw = mainW - 20
 	lcd.drawFilledRectangle(10, by, bw, bh, COLOR_THEME_PRIMARY1)
 	lcd.drawFilledRectangle(12, by + 2, bw - 4, bh - 4, COLOR_THEME_PRIMARY2)
-	local fill = p.hasData and floor((bw - 4) * left / opt.Capacity) or 0
+	local fill = p.hasData and floor((bw - 4) * left / full) or 0
 	if fill > 0 then
 		lcd.drawFilledRectangle(12, by + 2, fill, bh - 4, alarm and REST_COLOR or OK_COLOR)
 	end
@@ -394,7 +443,7 @@ local function draw(widget)
 	-- rest of the battery, estimated time to the reserve
 	local y = by + bh + 4
 	if p.hasData and y + 22 <= h then
-		lcd.drawText(10, y, "Left "..percent.." %   "..floor(left + 0.5).." mAh", (y + 34 <= h and big and MIDSIZE or 0) + COLOR_THEME_PRIMARY1)
+		lcd.drawText(10, y, "Left "..percent.." %   "..floor(left + 0.5).." mAh", (y + 34 <= h and big and mainW >= 300 and MIDSIZE or 0) + COLOR_THEME_PRIMARY1)
 		local flown = p.used - p.startUsed
 		if y + 62 <= h and p.flying and p.duration > 15 and flown > 0 and not alarm then
 			lcd.drawText(10, y + 36, "Time to reserve about "..minutes((limit - p.used) * p.duration / flown), COLOR_THEME_PRIMARY1)
@@ -403,9 +452,97 @@ local function draw(widget)
 end
 
 --  ================================
+--	  choice of the battery
+--  ================================
+--	Shown in full screen on the ground, the radio sends touch only there.
+local function pickerButtons(w, h)
+	local gap, top = 8, 24 + 6
+	local bw = floor((w - 4*gap) / 3)
+	local bh = floor((h - top - 4*gap) * 0.18)	-- height of the small buttons
+	local middle = h - top - 3*bh - 4*gap
+	local buttons = {}
+	for i = 1, 3 do
+		local x = gap + (i-1) * (bw + gap)
+		buttons[#buttons+1] = { x = x, y = top, w = bw, h = bh, slot = i, change = BATTERY_STEP }
+		buttons[#buttons+1] = { x = x, y = top + bh + gap, w = bw, h = middle, slot = i }
+		buttons[#buttons+1] = { x = x, y = top + bh + middle + 2*gap, w = bw, h = bh, slot = i, change = -BATTERY_STEP }
+	end
+	buttons[#buttons+1] = { x = gap, y = h - gap - bh, w = w - 2*gap, h = bh }		-- close without a change
+	return buttons
+end
+
+local function press(widget, x, y)
+	if not widget.picking then
+		widget.picking = true					-- a tap on the main screen opens the choice again
+		widget.opened = getTime()
+		return
+	end
+	if getTime() - widget.opened < 40 then return end	-- second tap of a double tap
+	for _, b in ipairs(pickerButtons(LCD_W, LCD_H)) do
+		if x >= b.x and x < b.x + b.w and y >= b.y and y < b.y + b.h then
+			if b.change then
+				local value = batteries[b.slot] + b.change
+				batteries[b.slot] = math.max(BATTERY_MIN, math.min(value, BATTERY_MAX))
+				saveBatteries()
+			else
+				if b.slot then
+					batteries.slot = b.slot
+					saveBatteries()
+					startFromZero(pack)
+					pack.changed = getTime()
+				end
+				widget.picking = false
+			end
+			return
+		end
+	end
+end
+
+local function readTouch(widget, event, touch)	-- press and release on one place
+	if event == EVT_TOUCH_FIRST then
+		widget.touch = touch and { x = touch.x, y = touch.y }
+	elseif event == EVT_TOUCH_SLIDE then
+		local start = widget.touch
+		if start and touch and (math.abs(touch.x - start.x) > 20 or math.abs(touch.y - start.y) > 20) then
+			widget.touch = nil
+		end
+	elseif event == EVT_TOUCH_TAP or event == EVT_TOUCH_BREAK then
+		local start = widget.touch
+		widget.touch = nil
+		if start and not pack.flying then press(widget, start.x, start.y) end
+	end
+end
+
+local function drawPicker(w, h)
+	lcd.drawFilledRectangle(0, 0, w, h, COLOR_THEME_SECONDARY3)
+	lcd.drawFilledRectangle(0, 0, w, 24, COLOR_THEME_SECONDARY1)
+	lcd.drawText(6, 3, "Tap the new battery", BOLD + COLOR_THEME_PRIMARY2)
+	for _, b in ipairs(pickerButtons(w, h)) do
+		local cx, cy = b.x + floor(b.w/2), b.y + floor(b.h/2)
+		local used = b.slot == batteries.slot
+		local main = b.slot and not b.change
+		lcd.drawFilledRectangle(b.x, b.y, b.w, b.h, COLOR_THEME_SECONDARY1)
+		lcd.drawFilledRectangle(b.x + 2, b.y + 2, b.w - 4, b.h - 4, main and used and OK_COLOR or COLOR_THEME_PRIMARY2)
+		if main then
+			lcd.drawText(cx, cy - 32, tostring(batteries[b.slot]), DBLSIZE + CENTER + COLOR_THEME_PRIMARY1)
+			lcd.drawText(cx, cy + 12, "mAh", CENTER + COLOR_THEME_PRIMARY1)
+		elseif b.change then
+			lcd.drawText(cx, cy - 11, (b.change > 0 and "+" or "-")..BATTERY_STEP, BOLD + CENTER + COLOR_THEME_PRIMARY1)
+		else
+			lcd.drawText(cx, cy - 11, "No change, used "..floor(pack.used + 0.5).." mAh", CENTER + COLOR_THEME_PRIMARY1)
+		end
+	end
+end
+
+--  ================================
 --	  widget interface
 --  ================================
 local function update(widget, opts)
+	if batteries and widget.capacity and widget.capacity ~= opts.Capacity then	-- changed in the settings
+		batteries[batteries.slot] = opts.Capacity
+		saveBatteries()
+	end
+	widget.capacity = opts.Capacity
 	widget.options = opts
 	if pack then pack.options = opts end
 end
@@ -416,6 +553,7 @@ local function create(zone, opts)
 		local key = lib.modelKey()
 		if pack == nil or pack.model ~= key then
 			logBook = {}						-- shared with the RESULT widget
+			loadBatteries(key, opts.Capacity)
 			newSession(key, opts)
 		end
 	end
@@ -432,8 +570,24 @@ local function refresh(widget, event, touchState)
 		lcd.drawText(4, 4, "Missing "..LIB_PATH, SMLSIZE + COLOR_THEME_WARNING)
 		return
 	end
+	local fullScreen = event ~= nil				-- event is nil outside full screen
+	if fullScreen and not widget.fullScreen then
+		widget.picking = not pack.flying
+		widget.opened = getTime()
+		widget.touch = nil
+	end
+	widget.fullScreen = fullScreen
+	if fullScreen then readTouch(widget, event, touchState) end
 	tick()
-	draw(widget)
+	if pack.flying or not fullScreen then widget.picking = false end
+
+	if widget.picking then
+		drawPicker(LCD_W, LCD_H)
+	elseif fullScreen then
+		draw(LCD_W, LCD_H)
+	else
+		draw(widget.zone.w, widget.zone.h)
+	end
 end
 
 return {

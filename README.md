@@ -5,7 +5,7 @@ Telemetry scripts for flight tracking on RC transmitters. The repository has two
 | Platform          | Folder               | Models                                 |
 |-------------------|----------------------|----------------------------------------|
 | [EdgeTX](#edgetx) | [`edgetx/`](edgetx/) | DLG sailplanes, motor models, EDF jets |
-| [Ethos](#ethos)   | [`ethos/`](ethos/)   | DLG sailplanes                         |
+| [Ethos](#ethos)   | [`ethos/`](ethos/)   | DLG sailplanes, EDF jets               |
 
 Both parts are organized the same way, by language and display:
 
@@ -305,7 +305,7 @@ the reserve and red at the reserve.
 
 | Setting                | Default | Description                                               |
 |------------------------|---------|-----------------------------------------------------------|
-| Battery capacity (mAh) | 4000    | Capacity of the flight battery                            |
+| Battery capacity (mAh) | 4000    | Capacity of the battery in use, see below for more batteries |
 | Reserve (%)            | 20      | Beep, vibration and red screen, repeated every 10 s in flight |
 | Announce every (mAh)   | 500     | Speaks the consumption, 0 turns it off                    |
 | mAh sensor             | none    | None: `Capa`, `EscC`, `RB1C`, `mAh` or `Cnsp` is found by name |
@@ -315,6 +315,17 @@ the reserve and red at the reserve.
 | Save CSV log           | on      | `/LOGS/<ModelName>-EDF-YYYY-MM-DD.csv`, not shown by LOGVIEW |
 | Sounds                 | on      | Beeps, speech and vibration                               |
 | Demo switch            | none    | Simulates a flight that uses up the battery in about 75 s |
+
+**Choice of the battery by touch:** open the widget in full screen (long press, *Full
+screen*) before the flight. It offers three batteries:
+
+- Tap the capacity of the battery you have just connected. The consumption starts again from zero.
+- *+100* and *-100* above and below a battery change its capacity.
+- *No change* closes the choice and keeps the consumption. A tap on the main screen opens it again.
+- The choice is locked while the motor switch is on. The battery in use is shown as e.g. `Bat. 4000`.
+- The batteries are kept for each model in `/WIDGETS/EDF/<model>.txt`. At first they are
+  the capacity from the settings, a smaller and a larger one. Changing the capacity in the
+  settings later changes the battery in use.
 
 - Without a mAh sensor the consumption is calculated from the current sensor (`Curr`,
   `EscA`, `RB1A`). It is then less accurate and starts from zero after the radio restarts.
@@ -372,7 +383,7 @@ either language can overwrite the other on the SD card. Use only one of them at 
 
 ## Ethos
 
-DLGF3K, RESULT and LOGVIEW for FrSky radios with Ethos. All of them have a color display
+DLGF3K, RESULT, LOGVIEW and EDF for FrSky radios with Ethos. All of them have a color display
 and the layout adapts to its size, so there is one variant in each language:
 
 | Folder            | Language |
@@ -380,7 +391,7 @@ and the layout adapts to its size, so there is one variant in each language:
 | `ethos/en/color/` | English  |
 | `ethos/cz/color/` | Czech    |
 
-The two differ only in the variable `language` in `core.lua`. Stored settings and logs
+The two differ only in the variable `language` in `DLGF3K/core.lua` and `EDF/edf.lua`. Stored settings and logs
 are identical, so either language can overwrite the other. When changing the code, edit both.
 
 Tested in the FrSky simulator (Ethos 26.2.1) of the X20 (800x480) and X18 (480x320),
@@ -388,14 +399,14 @@ Tested in the FrSky simulator (Ethos 26.2.1) of the X20 (800x480) and X18 (480x3
 
 ### Installation (Ethos)
 
-1. Copy the whole folder `ethos/en/color/scripts/DLGF3K` to `scripts` on the radio, so that `scripts/DLGF3K/main.lua` exists, and restart the radio.
+1. Copy the folder `DLGF3K` or `EDF`, or both, from `ethos/en/color/scripts` to `scripts` on the radio, so that e.g. `scripts/DLGF3K/main.lua` exists, and restart the radio.
 2. Select the model and discover its telemetry sensors.
-3. In *Configure screens* add a screen, preferably with a single full-size widget, and choose `DLGF3K`.
-4. Tap the widget there to open its settings and choose the launch switch.
+3. In *Configure screens* add a screen, preferably with a single full-size widget, and choose `DLGF3K` or `EDF`.
+4. Tap the widget there to open its settings and choose the launch or motor switch.
 5. Optionally place `DLG results` in another widget of the same model.
 6. The viewer is in the *System* menu as *Flight viewer*.
 
-### Widget settings (Ethos)
+### DLGF3K settings (Ethos)
 
 | Setting         | Default   | Description                                                  |
 |-----------------|-----------|--------------------------------------------------------------|
@@ -413,8 +424,38 @@ Tested in the FrSky simulator (Ethos 26.2.1) of the X20 (800x480) and X18 (480x3
 - The viewer lists the newest flights first. Buttons under the graph step through flights,
   **[RTN]** goes one page back.
 
-**Česky:** zkopíruj celou složku `ethos/cz/color/scripts/DLGF3K` do složky `scripts`
-v rádiu a rádio restartuj. Prohlížeč letů je v menu *Systém*.
+### EDF: battery consumption (Ethos)
+
+Works like the [EdgeTX version](#edf-battery-consumption): large consumed mAh, a battery bar,
+the estimated time to the reserve, yellow at twice the reserve and red at the reserve.
+
+| Setting               | Default  | Description                                                    |
+|-----------------------|----------|----------------------------------------------------------------|
+| Battery 1, 2, 3       | 3200, 4000, 5000 mAh | Capacities of your batteries                       |
+| Battery in use        | 2        | Easier to choose by touch, see below                           |
+| Reserve               | 20 %     | Beep, vibration and red screen, repeated every 10 s in flight  |
+| Announce every        | 500 mAh  | Speaks the consumption, 0 turns it off                         |
+| mAh or current sensor | none     | None: found automatically. A chosen current sensor is used to calculate the consumption |
+| Reset switch          | none     | Flip it to start again from zero                               |
+| Motor switch          | SC down  | Switch position that starts the flight, returning it ends and logs it |
+| Save CSV log          | on       | `/logs/<ModelName>-EDF-YYYY-M-D.csv`, not shown by LOGVIEW     |
+| Sounds                | on       | Beeps, speech and vibration                                    |
+| Demo switch           | none     | Simulates a flight that uses up the battery in about 75 s      |
+
+**Choice of the battery by touch:** on a large widget tap anywhere before the flight and then
+tap the battery you have just connected, the consumption starts again from zero. *+100* and
+*-100* change the capacity, *No change* keeps everything. The choice is locked while the
+motor switch is on. Smaller widgets do not react to touch, use the settings there.
+
+- Sensors are found by their unit (mAh, A, V), the FrSky ESC, current sensor and redundancy
+  bus first. Their names do not matter.
+- Without a mAh sensor the consumption is calculated from the current. It is then less
+  accurate and starts from zero after the radio restarts.
+- A value older than 5 s counts as lost: the last consumption stays on the screen with a warning.
+- Compare the shown value with the charger after the first flights. Do not rely on the alarm before that.
+
+**Česky:** zkopíruj složku `DLGF3K` nebo `EDF`, případně obě, z `ethos/cz/color/scripts`
+do složky `scripts` v rádiu a rádio restartuj. Prohlížeč letů je v menu *Systém*.
 
 ## CSV log format
 
