@@ -1,8 +1,9 @@
 # edgetx-scripts
 
 EdgeTX/OpenTX telemetry scripts for flight tracking on monochrome and color LCD radios.
+The DLG scripts are also available for [FrSky Ethos](#frsky-ethos).
 
-Three variants are provided:
+Three variants are provided for EdgeTX:
 
 | Folder    | Resolution | Example radios                                     |
 |-----------|------------|----------------------------------------------------|
@@ -246,7 +247,9 @@ so in `color/` the telemetry pages are **widgets**:
 | File                         | Purpose                                             |
 |------------------------------|-----------------------------------------------------|
 | `WIDGETS/DLGF3K/main.lua`    | DLG flight telemetry                                |
+| `WIDGETS/DLGTOUCH/main.lua`  | DLG flight telemetry controlled by touch gestures   |
 | `WIDGETS/MOTOR/main.lua`     | Motor model telemetry                               |
+| `WIDGETS/EDF/main.lua`       | EDF jets: consumed battery capacity (mAh)           |
 | `WIDGETS/RESULT/main.lua`    | Flight times, longest first                         |
 | `WIDGETS/FLTLIB/lib.lua`     | Shared code, **required by all but RESULT**         |
 | `SCRIPTS/TOOLS/LOGVIEW.lua`  | Logbook viewer with touch control                   |
@@ -280,7 +283,57 @@ defaults of both variants are the same physical position.
 MOTOR needs a 3-position switch: the middle position ends the flight, the
 opposite one also resets the displayed values and the flight counter.
 
-**Demo mode** lets you try the widgets on the radio without a model. Choose a free
+### DLGTOUCH: launch by touch
+
+The same as DLGF3K, but launch mode is armed by a gesture instead of a switch. Both
+widgets can be installed side by side; use only one of them per model. The radio
+passes touch to a widget only in **full screen** (long-press the widget and choose
+full screen; long-press **[RTN]** to leave).
+
+| Gesture    | Action                                                          |
+|------------|-----------------------------------------------------------------|
+| Swipe up   | Get ready for the launch (READY)                                |
+| Swipe down | End and save the flight, or cancel READY                        |
+| Tap        | Nothing, so an accidental touch does not end the flight         |
+
+- With *Flight ends by: Altimeter* the flight also ends by itself after 3 s below 1 m
+  (`landTime` in the script), so a short low pass does not end it. The 3 s are not
+  counted in the flight time. If the altimeter has drifted and shows more than 1 m on
+  the ground, end the flight with a swipe down.
+- With *Manually* only a swipe down (or the switch) ends the flight.
+- A launch switch may be set too, it then works as in DLGF3K. The default is none.
+
+### EDF: battery consumption
+
+The main value is the consumed capacity in mAh, with a battery bar, the remaining
+capacity and the estimated time to the reserve. The background turns orange at twice
+the reserve and red at the reserve.
+
+| Setting                | Default | Description                                               |
+|------------------------|---------|-----------------------------------------------------------|
+| Battery capacity (mAh) | 4000    | Capacity of the flight battery                            |
+| Reserve (%)            | 20      | Beep, vibration and red screen, repeated every 10 s in flight |
+| Announce every (mAh)   | 500     | Speaks the consumption, 0 turns it off                    |
+| mAh sensor             | none    | None: `Capa`, `EscC`, `RB1C`, `mAh` or `Cnsp` is found by name |
+| Reset switch           | none    | Flip it down to start again from zero                     |
+| Motor switch           | SC      | Measures the flight time and starts the log               |
+| Motor on position      | UP      | Position that starts the flight                           |
+| Save CSV log           | on      | `/LOGS/<ModelName>-EDF-YYYY-MM-DD.csv`, not shown by LOGVIEW |
+| Sounds                 | on      | Beeps, speech and vibration                               |
+| Demo switch            | none    | Simulates a flight that uses up the battery in about 75 s |
+
+- Without a mAh sensor the consumption is calculated from the current sensor (`Curr`,
+  `EscA`, `RB1A`). It is then less accurate and starts from zero after the radio restarts.
+- The consumption keeps adding up over several flights on one battery. With a new battery
+  it starts again when the sensor does; for a calculated or persistent sensor use the
+  reset switch or reset the sensor in the radio.
+- When the sensor or the link is lost, the last value stays on the screen with a warning.
+- Compare the shown value with the charger after the first flights and correct the
+  sensor ratio if they differ. Do not rely on the alarm before that.
+
+### Demo mode
+
+Demo mode lets you try the widgets on the radio without a model. Choose a free
 switch as *Demo switch* and flip it down; the title bar
 shows `DEMO` and simulated values replace the sensors.
 
@@ -296,17 +349,54 @@ shows `DEMO` and simulated values replace the sensors.
 - Demo starts only when the switch is flipped, not when it is already down at power
   up, and it never interrupts a real flight in progress.
 
-**Installation:**
+### Installation (color radios)
 
 1. Copy the `WIDGETS` and `SCRIPTS` folders from `color/` to the root of the SD card and restart the radio.
 2. Select the model and discover its telemetry sensors (Alt, RxBt, ...).
-3. Add a main view screen, preferably with a single full-size zone, and choose the `DLGF3K` or `MOTOR` widget. Use only one of the two per model, both write to the same log.
+3. Add a main view screen, preferably with a single full-size zone, and choose the `DLGF3K`, `DLGTOUCH`, `MOTOR` or `EDF` widget. Use only one of them per model.
 4. Long-press the widget and open its settings to choose the switch.
 5. Optionally place `RESULT` in another zone or screen of the same model.
 6. The logbook viewer is in the radio's **Tools** menu.
 
 **Viewer control:** wheel or tap selects, **[ENT]** or tap opens, swipe scrolls a
 page or steps through flights, **[RTN]** or a tap on the title bar goes back.
+
+## FrSky Ethos
+
+The `ethos/` folder holds DLGF3K, RESULT and LOGVIEW for FrSky radios with Ethos.
+Texts are Czech or English by the language of the radio, so there is only one version.
+
+Tested in the FrSky simulator (Ethos 26.2.1) of the X20 (800x480) and X18 (480x320),
+**not yet on a real radio**. Older Ethos versions have not been tried.
+
+**Installation:**
+
+1. Copy the whole folder `ethos/scripts/DLGF3K` to `scripts` on the radio, so that `scripts/DLGF3K/main.lua` exists, and restart the radio.
+2. Select the model and discover its telemetry sensors.
+3. In *Configure screens* add a screen, preferably with a single full-size widget, and choose `DLGF3K`.
+4. Tap the widget there to open its settings and choose the launch switch.
+5. Optionally place `DLG results` in another widget of the same model.
+6. The viewer is in the *System* menu as *Flight viewer*.
+
+| Setting         | Default   | Description                                                  |
+|-----------------|-----------|--------------------------------------------------------------|
+| Launch switch   | SC down   | Switch position that activates launch mode                   |
+| Flight ends by  | Altimeter | Altimeter landing detection or Switch                        |
+| Altitude sensor | none      | None: the FrSky vario or CRSF / ELRS altitude is found automatically |
+| Save CSV log    | on        | Write flights to `/logs`, same format as EdgeTX              |
+| Sounds          | on        | Beep on state changes                                        |
+| Demo switch     | none      | Simulates a flight, see [Demo mode](#demo-mode)              |
+
+- Flights are tracked and logged even when another screen is displayed.
+- Several DLGF3K widgets of one model show the same flight and share the settings.
+- When launch mode is activated the altitude sensor is reset to zero. If the sensor does
+  not start from zero, turn on its auto offset in the radio.
+- The viewer lists the newest flights first. Buttons under the graph step through flights,
+  **[RTN]** goes one page back.
+
+**Česky:** zkopíruj celou složku `ethos/scripts/DLGF3K` do složky `scripts` v rádiu a
+rádio restartuj. Texty jsou česky, pokud má rádio nastavenou češtinu. Prohlížeč letů je
+v menu *Systém*.
 
 ## Installation (monochrome radios)
 
@@ -335,6 +425,7 @@ do kořene SD karty. Přepnutí z anglické verze nastavení ani uložené lety 
 
 - Monochrome LCD radios: **128x64** (e.g. FrSky Taranis Q X7, RadioMaster Zorro) and **212x64** (e.g. FrSky Taranis X9D+, X9E)
 - Color LCD radios with EdgeTX 2.12 or newer, designed for the RadioMaster GX15 (480x320, supported since EdgeTX 2.12.3)
+- FrSky radios with Ethos, designed for 800x480 and 480x320 displays
 - Requires a barometric altitude sensor (e.g. FrSky FVAS-02)
 - Optional: ELRS GPS module (e.g. RadioMaster ELRS GPS) for speed tracking in MOTOR script
 
