@@ -1,9 +1,17 @@
-# edgetx-scripts
+# rc-telemetry-scripts
 
-EdgeTX/OpenTX telemetry scripts for flight tracking on monochrome and color LCD radios.
-The DLG scripts are also available for [FrSky Ethos](#frsky-ethos).
+Telemetry scripts for flight tracking on RC transmitters: DLG sailplanes, motor models and EDF jets.
 
-Three variants are provided for EdgeTX:
+| Platform      | Folder                                 | Language                           |
+|---------------|----------------------------------------|------------------------------------|
+| EdgeTX/OpenTX | [`edgetx/en/`](edgetx/en/)             | English                            |
+| EdgeTX/OpenTX | [`edgetx/cz/`](edgetx/cz/)             | Czech                              |
+| FrSky Ethos   | [`ethos/`](ethos/)                     | Czech or English, set by the radio |
+
+The Ethos version contains the DLG scripts only and is described in [FrSky Ethos](#frsky-ethos).
+All other sections are about EdgeTX.
+
+Both EdgeTX language folders hold three variants by display:
 
 | Folder    | Resolution | Example radios                                     |
 |-----------|------------|----------------------------------------------------|
@@ -12,16 +20,14 @@ Three variants are provided for EdgeTX:
 | `color/`  | color      | RadioMaster GX15 (480x320), EdgeTX 2.12.3 or newer |
 
 The two monochrome variants are identical in logic and differ only in screen
-layout. The color variant is described in [Color radios](#color-radios).
+layout. The color variant is described in [Color radios](#color-radios-edgetx).
 
 The 212x64 variant uses the extra width for a wider altitude graph (128 px of
 samples instead of 92) and a dedicated info panel on the right, so values no
 longer overlap the graph.
 
-The scripts are available in two languages:
-
-- **English:** the folders above
-- **Czech:** the same folders in [`cz/`](cz/), see [Czech version](#czech-version--česká-verze)
+The paths below are for the English version. For Czech take the same folders from
+`edgetx/cz/`, see [Czech version](#czech-version--česká-verze).
 
 `DLGF3K`, `MOTOR` and `RESULT` are telemetry screens and belong in
 `SCRIPTS/TELEMETRY/`; `LOGVIEW` is a standalone tool for reviewing the recorded
@@ -239,10 +245,10 @@ On firmware without the `dir()` function the folder cannot be listed, so the vie
 falls back to probing logbook file names of the **current model** for the last
 `probeDays` days.
 
-## Color radios
+## Color radios (EdgeTX)
 
 EdgeTX radios with a color display do not run scripts from `SCRIPTS/TELEMETRY/`,
-so in `color/` the telemetry pages are **widgets**:
+so in `edgetx/en/color/` the telemetry pages are **widgets**:
 
 | File                         | Purpose                                             |
 |------------------------------|-----------------------------------------------------|
@@ -351,7 +357,7 @@ shows `DEMO` and simulated values replace the sensors.
 
 ### Installation (color radios)
 
-1. Copy the `WIDGETS` and `SCRIPTS` folders from `color/` to the root of the SD card and restart the radio.
+1. Copy the `WIDGETS` and `SCRIPTS` folders from `edgetx/en/color/` to the root of the SD card and restart the radio.
 2. Select the model and discover its telemetry sensors (Alt, RxBt, ...).
 3. Add a main view screen, preferably with a single full-size zone, and choose the `DLGF3K`, `DLGTOUCH`, `MOTOR` or `EDF` widget. Use only one of them per model.
 4. Long-press the widget and open its settings to choose the switch.
@@ -400,7 +406,7 @@ v menu *Systém*.
 
 ## Installation (monochrome radios)
 
-1. Copy desired scripts from the folder matching your radio (`128x64/SCRIPTS/TELEMETRY/` or `212x64/SCRIPTS/TELEMETRY/`) to `SCRIPTS/TELEMETRY/` on your radio's SD card.
+1. Copy desired scripts from the folder matching your radio (`edgetx/en/128x64/SCRIPTS/TELEMETRY/` or `edgetx/en/212x64/SCRIPTS/TELEMETRY/`) to `SCRIPTS/TELEMETRY/` on your radio's SD card.
 2. In EdgeTX, open the model settings, go to the **DISPLAY** page, set a screen to type **Script** and select the script.
 3. Optionally add `RESULT` as a second telemetry screen (for DLGF3K).
 4. Long-press **[ENT]** on the telemetry screen to configure the switch.
@@ -408,8 +414,9 @@ v menu *Systém*.
 
 ## Czech version / Česká verze
 
-The `cz/` folder holds the same scripts with Czech texts: `cz/128x64/`, `cz/212x64/`
-and `cz/color/`. Install them as described above, just copy from `cz/`. File names,
+The `edgetx/cz/` folder holds the same scripts with Czech texts: `edgetx/cz/128x64/`,
+`edgetx/cz/212x64/` and `edgetx/cz/color/`. Install them as described above, just copy
+from `edgetx/cz/`. File names,
 stored settings and the CSV format are identical, so either language can overwrite
 the other on the SD card. Use only one of them at a time.
 
@@ -418,8 +425,8 @@ the other on the SD card. Use only one of them at a time.
   DOLU lever down. The English one names them the other way round.
 - When changing the code, edit both language versions.
 
-**Česky:** zkopíruj složky z `cz/128x64`, `cz/212x64` nebo `cz/color` (podle displeje)
-do kořene SD karty. Přepnutí z anglické verze nastavení ani uložené lety nesmaže.
+**Česky:** zkopíruj složky z `edgetx/cz/128x64`, `edgetx/cz/212x64` nebo
+`edgetx/cz/color` (podle displeje) do kořene SD karty. Přepnutí z anglické verze nastavení ani uložené lety nesmaže.
 
 ## Hardware
 
